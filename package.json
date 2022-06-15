@@ -1,0 +1,11 @@
+{
+  "name": "gater",
+  "version": "1.0.0",
+  "dependencies": {
+    "express": "^4.18.1",
+    "gate-api": "^5.24.0"
+  },
+  "scripts": {
+    "dev": "npm "
+  }
+}
