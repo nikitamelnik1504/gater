@@ -1,0 +1,11 @@
+version: '3'
+services:
+  gater_app:
+    build:
+      dockerfile: Dockerfile
+      context: '.'
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/app
+      - /app/node_modules

@@ -5,5 +5,5 @@ const app = express();
 const port = 8080;
 
 app.listen(port, function () {
-    Gate.go();
+    Gate.go('ETH_USDT', 4);
 })
