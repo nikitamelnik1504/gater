@@ -3,12 +3,7 @@ class StartupExchange {
     spotApi;
     currencyPair;
 
-    constructor(spot_api) {
-        this.spotApi = spot_api;
-    }
-
-    getAllMarketOrders = () => {
-        return this.spotApi.getOrders();
+    getAllMarketOrders () {
     }
 
     getMarketSellOrders = () => {
@@ -43,3 +38,5 @@ class StartupExchange {
         return this.spotApi.getOrder(id);
     }
 }
+
+module.exports = StartupExchange;

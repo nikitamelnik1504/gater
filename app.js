@@ -1,9 +1,10 @@
 const express = require('express');
-const Gate = require('./src/Gate.js');
+const StartupSale = require('./src/StartupSale.js');
 const app = express();
 
 const port = 8080;
 
 app.listen(port, function () {
-    Gate.go('ETH_USDT', 4);
+    let exchange = new StartupSale();
+    exchange.start('Gate', 'ETH_USDT', 2);
 })
