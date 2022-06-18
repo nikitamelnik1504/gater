@@ -3,38 +3,31 @@ class StartupExchange {
     spotApi;
     currencyPair;
 
-    getAllMarketOrders () {
+    getAllMarketOrders() {
+        return [];
     }
 
-    getMarketSellOrders = () => {
-        let orders = this.getAllMarketOrders();
-        return orders['sell'];
+    getMarketSellOrders(all_orders) {
+        return all_orders['sell'];
     }
 
-    getMarketBuyOrders = () => {
-        let orders = this.getAllMarketOrders();
-        return orders['buy'];
+    getMarketBuyOrders(all_orders) {
+        return all_orders['buy'];
     }
 
-    getTheCheapestMarketSellOrder = () => {
-        let orders = this.getMarketSellOrders();
-        return orders[0];
+    createOrder(side, amount, price) {
+        this.spotApi.createOrder(side, this.currencyPair, amount, price);
     }
 
-    getTheMostExpensiveMarketBuyOrder = () => {
-        let orders = this.getMarketBuyOrders();
-        return orders[0];
+    createSellOrder(amount, price) {
+        return this.createOrder('sell', amount, price);
     }
 
-    createSellOrder = (amount, price) => {
-        this.spotApi.createOrder('sell', this.currencyPair, amount, price);
+    createBuyOrder(amount, price) {
+        return this.createOrder('buy', amount, price);
     }
 
-    createBuyOrder = (amount, price) => {
-        this.spotApi.createOrder('buy', this.currencyPair, amount, price);
-    }
-
-    getOrder = (id) => {
+    getOrder(id) {
         return this.spotApi.getOrder(id);
     }
 }

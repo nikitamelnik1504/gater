@@ -6,5 +6,5 @@ const port = 8080;
 
 app.listen(port, function () {
     let exchange = new StartupSale();
-    exchange.start('Gate', 'ETH_USDT', 2);
+    exchange.start('Gate', 'ETH_USDT', 2, 4);
 })
