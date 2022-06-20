@@ -18,11 +18,16 @@ class GateStartup extends StartupExchange {
         this.spotApi = new GateApi.SpotApi(client);
     }
 
+    getCurrentTime() {
+        let current_date = new Date();
+        return current_date.toLocaleTimeString();
+    }
+
     getAllMarketOrders() {
         return this.spotApi.listOrderBook(this.currencyPair, {
             'interval': '0', 'limit': 5
         }).then(orders => {
-            console.log('Market orders received successfully.');
+            console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
             return orders.body;
         }, error => {
             console.log(error.response.data);
@@ -44,7 +49,7 @@ class GateStartup extends StartupExchange {
         order.amount = amount;
         order.price = price;
         return this.spotApi.createOrder(order).then(value => {
-            console.log(`Order of ${side} side placed successfully.`);
+            console.log(`${this.getCurrentTime()} ` + `Order of ${side} side placed successfully.`);
             this.logOrder('create', value.body);
             return value.body;
         }, error => {
@@ -75,14 +80,14 @@ class GateStartup extends StartupExchange {
 
     logOrder(type, order) {
         if (type === 'create') {
-            console.log(`Created Order: ${order.id};
+            console.log(`${this.getCurrentTime()} ` + `Created Order: ${order.id};
             Price: ${order.price}
             Amount: ${order.amount}
             Current Status: ${order.status}
            `);
         }
         if (type === 'get') {
-            console.log(`Received Order: ${order.id};
+            console.log(`${this.getCurrentTime()} ` + `Received Order: ${order.id};
         Price: ${order.price}
         Amount: ${order.amount}
         Fee: ${order.fee}
