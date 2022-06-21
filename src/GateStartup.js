@@ -53,7 +53,6 @@ class GateStartup extends StartupExchange {
             this.logOrder('create', value.body);
             return value.body;
         }, error => {
-            console.log(error);
             console.log(error.response.data);
         });
     }
