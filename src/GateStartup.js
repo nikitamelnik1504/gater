@@ -23,9 +23,9 @@ class GateStartup extends StartupExchange {
         return current_date.toLocaleTimeString();
     }
 
-    getAllMarketOrders() {
+    getAllMarketOrders(limit) {
         return this.spotApi.listOrderBook(this.currencyPair, {
-            'interval': '0', 'limit': 5
+            'interval': '0', 'limit': limit + 1
         }).then(orders => {
             console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
             return orders.body;
@@ -53,6 +53,7 @@ class GateStartup extends StartupExchange {
             this.logOrder('create', value.body);
             return value.body;
         }, error => {
+            console.log(error);
             console.log(error.response.data);
         });
     }

@@ -8,7 +8,7 @@ class StartupSale {
                 let gate = new GateStartup(currency);
 
                 const getStartupSaleStart = () => {
-                    gate.getAllMarketOrders().then(all_orders => {
+                    gate.getAllMarketOrders(buy_depth).then(all_orders => {
                         if (gate.getMarketBuyOrders(all_orders).length === 0) {
                             console.log(`${gate.getCurrentTime()} ` + `Startup didn't start yet!`);
                             getStartupSaleStart();
@@ -18,6 +18,7 @@ class StartupSale {
                             let buy_amount = gate.getAvailableAmountToBuy(balance, buy_price, amount_digits_after_comma);
 
                             gate.createBuyOrder(buy_amount, buy_price).then(buy_order => {
+                                console.log(buy_order);
                                 if (buy_order !== undefined) {
                                     const getCompletedOrder = () => {
                                         gate.getOrder(buy_order.id).then(order => {
