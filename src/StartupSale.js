@@ -2,7 +2,7 @@ const GateStartup = require('./GateStartup.js');
 
 class StartupSale {
 
-    start(exchange, currency, balance, amount_digits_after_comma, buy_depth, gain) {
+    start(exchange, currency, balance, amount_digits_after_comma, buy_depth, gain, _callback) {
         switch (exchange) {
             case 'Gate':
                 let gate = new GateStartup(currency);
@@ -26,7 +26,9 @@ class StartupSale {
                                             let sell_amount = order.amount - order.fee;
                                             let sell_price = order.price * gain;
 
-                                            gate.createSellOrder(sell_amount, sell_price).then();
+                                            gate.createSellOrder(sell_amount, sell_price).then(value => {
+                                                _callback();
+                                            });
                                         }
                                     });
                                 }
@@ -40,7 +42,6 @@ class StartupSale {
                         }
                     });
                 }
-
                 getStartupSaleStart();
                 break;
             case 'Huobi':
