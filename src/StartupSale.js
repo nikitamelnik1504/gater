@@ -18,21 +18,23 @@ class StartupSale {
                             let buy_amount = gate.getAvailableAmountToBuy(balance, buy_price, amount_digits_after_comma);
 
                             gate.createBuyOrder(buy_amount, buy_price).then(buy_order => {
+                                const getCompletedOrder = () => {
+                                    gate.getOrder(buy_order.id).then(order => {
+                                        if (order.status !== 'closed') {
+                                            getCompletedOrder();
+                                        } else {
+                                            let sell_amount = order.amount - order.fee;
+                                            let sell_price = order.price * gain;
+
+                                            gate.createSellOrder(sell_amount, sell_price).then();
+                                        }
+                                    });
+                                }
                                 console.log(buy_order);
                                 if (buy_order !== undefined) {
-                                    const getCompletedOrder = () => {
-                                        gate.getOrder(buy_order.id).then(order => {
-                                            if (order.status !== 'closed') {
-                                                getCompletedOrder();
-                                            } else {
-                                                let sell_amount = order.amount - order.fee;
-                                                let sell_price = order.price * gain;
-
-                                                gate.createSellOrder(sell_amount, sell_price).then();
-                                            }
-                                        });
-                                    }
                                     getCompletedOrder();
+                                } else {
+                                    getStartupSaleStart();
                                 }
                             });
                         }
