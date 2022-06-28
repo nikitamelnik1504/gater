@@ -6,6 +6,7 @@
     "gate-api": "^5.24.0"
   },
   "scripts": {
-    "dev": "npm "
+    "start": "node app.js",
+    "test": "node src/test/app_test.js"
   }
 }
