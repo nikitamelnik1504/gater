@@ -23,8 +23,9 @@ class StartupSale {
                                         if (order.status !== 'closed') {
                                             getCompletedOrder();
                                         } else {
+                                            let sell_price = order.filledTotal / order.amount;
                                             let sell_amount = order.amount - order.fee;
-                                            let sell_price = order.price * gain;
+                                            sell_price *= gain;
 
                                             gate.createSellOrder(sell_amount, sell_price).then(value => {
                                                 _callback();
@@ -32,7 +33,7 @@ class StartupSale {
                                         }
                                     });
                                 }
-                                console.log(buy_order);
+
                                 if (buy_order !== undefined) {
                                     getCompletedOrder();
                                 } else {
