@@ -1,0 +1,103 @@
+const StartupExchange = require('../StartupExchange.js');
+const SpotApi = require('./api/SpotApiTest.js');
+const {Order} = require("gate-api");
+
+class GateStartupTest extends StartupExchange {
+
+    constructor(currency_pair) {
+        super();
+        this.currencyPair = currency_pair;
+        this.spotApi = new SpotApi();
+    }
+
+    getCurrentTime() {
+        let current_date = new Date();
+        return current_date.toLocaleTimeString();
+    }
+
+    getAllMarketOrders(limit) {
+        return this.spotApi.listOrderBook(this.currencyPair, {
+            'interval': '0', 'limit': limit + 1
+        }).then(orders => {
+            console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
+            return orders.body;
+        }, error => {
+            console.log(error.response.data);
+        });
+    }
+
+    getMarketSellOrders(all_orders) {
+        return all_orders.asks;
+    }
+
+    getMarketBuyOrders(all_orders) {
+        return all_orders.bids;
+    }
+
+    createOrder(side, amount, price) {
+        const order = new Order();
+        order.currencyPair = this.currencyPair;
+        order.side = side;
+        order.amount = amount;
+        order.price = price;
+        return this.spotApi.createOrder(order).then(value => {
+            console.log(`${this.getCurrentTime()} ` + `Order of ${side} side placed successfully.`);
+            this.logOrder('create', value.body);
+            return value.body;
+        }, error => {
+            console.log(error.response.data);
+        });
+    }
+
+    createSellOrder(amount, price) {
+        return this.createOrder('sell', amount, price);
+    }
+
+    createBuyOrder(amount, price) {
+        return this.createOrder('buy', amount, price);
+    }
+
+    getAvailableAmountToBuy(balance, price, amount_digits_after_comma) {
+        return (balance / price).toFixed(amount_digits_after_comma);
+    }
+
+    getOrder(id) {
+        return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(value => {
+            this.logOrder('get', value.body);
+            return value.body;
+        }, error => {
+            console.log(error.response.data);
+        });
+    }
+
+    logOrder(type, order) {
+        if (type === 'create') {
+            console.log(`${this.getCurrentTime()} ` + `Created Order: ${order.id};
+            Price: ${order.price}
+            Amount: ${order.amount}
+            Current Status: ${order.status}
+           `);
+        }
+        if (type === 'get') {
+            console.log(`${this.getCurrentTime()} ` + `Received Order: ${order.id};
+        Price: ${order.price}
+        Amount: ${order.amount}
+        Fee: ${order.fee}
+        Current Status: ${order.status}
+        `);
+        }
+    }
+}
+
+function decimalCount(num) {
+    // Convert to String
+    const numStr = String(num);
+    // String Contains Decimal
+    if (numStr.includes('.')) {
+        return numStr.split('.')[1].length;
+    }
+    // String Does Not Contain Decimal
+    return 0;
+}
+
+module.exports = GateStartupTest;

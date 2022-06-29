@@ -1,8 +1,8 @@
 {
-  "exchange": "Gate",
-  "currency": "ETH_USDT",
-  "balance": 2,
-  "amount_digits_after_comma": 4,
+  "exchange": "",
+  "currency": "",
+  "balance": 0,
+  "amount_digits_after_comma": 0,
   "buy_depth": 0,
-  "gain": 1.01
+  "gain": 0
 }
