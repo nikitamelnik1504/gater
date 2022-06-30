@@ -20,7 +20,7 @@ class StartupSale {
                             gate.createBuyOrder(buy_amount, buy_price).then(buy_order => {
                                 const getCompletedOrder = () => {
                                     gate.getOrder(buy_order.id).then(order => {
-                                        if (order.status !== 'closed') {
+                                        if (order === undefined || order.status !== 'closed') {
                                             getCompletedOrder();
                                         } else {
                                             let sell_price = order.filledTotal / order.amount;
