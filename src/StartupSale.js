@@ -6,6 +6,7 @@ class StartupSale {
         switch (exchange) {
             case 'Gate':
                 let gate = new GateStartup(currency);
+                let date = Date.now();
 
                 const getStartupSaleStart = () => {
                     gate.getAllMarketOrders(buy_depth).then(all_orders => {
@@ -30,6 +31,23 @@ class StartupSale {
                                             gate.createSellOrder(sell_amount, sell_price).then(value => {
                                                 _callback();
                                             });
+
+                                            (function test() {
+                                                if (Date.now() - date >= 3000) {
+                                                    console.log('3 sec');
+
+                                                    const cancelledOrders = () => {
+                                                        gate.cancelAllOrders().then(order => {
+                                                            if (order === undefined || order.status !== 'cancelled') {
+                                                                cancelledOrders();
+                                                            }
+                                                        });
+                                                    }
+
+                                                } else {
+                                                    setTimeout(test, 100);
+                                                }
+                                            }());
                                         }
                                     });
                                 }
