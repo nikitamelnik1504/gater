@@ -99,7 +99,6 @@ class GateStartup extends StartupExchange {
     cancelAllOrders() {
         return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot', side: 'sell'})
             .then(value => {
-                this.logOrder('get', value.body);
                 return value.body;
             }, error => {
                 console.log(error.response.data)

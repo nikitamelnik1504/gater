@@ -36,33 +36,34 @@ class StartupSale {
 
                                 console.log(date);
 
-                                (function cancelAllOrders() {
-                                    const cancelOrders = () => {
-                                        gate.cancelAllOrders().then(order => {
-                                            if (order === undefined || order.status !== 'cancelled') {
-                                                cancelOrders();
-                                            }
-                                        });
+                                (function makeSellAgain() {
+                                    const cancelOrdersAndSellForLowerPrice = async () => {
+                                        const canceled_orders = await gate.cancelAllOrders();
+
+                                        if (canceled_orders === undefined) {
+                                            cancelOrdersAndSellForLowerPrice();
+                                            return;
+                                        }
 
                                         // @todo Implement separate limit param.
-                                        gate.getAllMarketOrders(5).then(all_orders => {
-                                            let buy_orders = gate.getMarketBuyOrders(all_orders);
-                                            let sell_price = buy_orders[2][0];
-                                            console.log(sell_price);
-                                            console.log(sell_amount);
+                                        const end_market_orders = await gate.getAllMarketOrders(5);
 
-                                            gate.createSellOrder(sell_amount, sell_price).then(value => {
-                                                _callback();
-                                            });
+                                        let buy_orders = gate.getMarketBuyOrders(end_market_orders);
+                                        let sell_price = buy_orders[2][0];
+                                        console.log(sell_price);
+                                        console.log(sell_amount);
+
+                                        gate.createSellOrder(sell_amount, sell_price).then(value => {
+                                            _callback();
                                         });
                                     }
 
                                     if (Date.now() - date >= 3000) {
                                         console.log('yea')
-                                        cancelOrders();
+                                        cancelOrdersAndSellForLowerPrice();
                                     } else {
                                         console.log(Date.now() - date);
-                                        setTimeout(cancelAllOrders, 500);
+                                        setTimeout(makeSellAgain, 500);
                                     }
                                 }());
                             }
