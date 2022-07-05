@@ -7,75 +7,75 @@ class StartupSale {
             case 'Gate':
                 let gate = new GateStartup(currency);
 
-                const getStartupSaleStart =  () => {
-                    gate.getAllMarketOrders(buy_depth).then(all_orders => {
-                        if (gate.getMarketBuyOrders(all_orders).length === 0) {
-                            console.log(`${gate.getCurrentTime()} ` + `Startup didn't start yet!`);
-                            getStartupSaleStart();
-                        } else {
-                            let buy_orders = gate.getMarketSellOrders(all_orders);
-                            let buy_price = buy_orders[buy_depth][0];
-                            let buy_amount = gate.getAvailableAmountToBuy(balance, buy_price, amount_digits_after_comma);
+                const start = async () => {
+                    const start_market_orders = await gate.getAllMarketOrders(buy_depth);
+                    if (start_market_orders.length === 0) {
+                        console.log(`${gate.getCurrentTime()} ` + `Startup didn't start yet!`);
+                        start();
+                    } else {
+                        let buy_orders = gate.getMarketSellOrders(start_market_orders);
+                        let buy_price = buy_orders[buy_depth][0];
+                        let buy_amount = gate.getAvailableAmountToBuy(balance, buy_price, amount_digits_after_comma);
 
-                            gate.createBuyOrder(buy_amount, buy_price).then(buy_order => {
-                                const getCompletedOrder = () => {
-                                    gate.getOrder(buy_order.id).then(async (order) => {
-                                        if (order === undefined || order.status !== 'closed') {
-                                            getCompletedOrder();
-                                        } else {
-                                            let sell_price = order.filledTotal / order.amount;
-                                            let sell_amount = order.amount - order.fee;
-                                            sell_price *= gain;
+                        let deployed_buy_order = await gate.createBuyOrder(buy_amount, buy_price);
 
-                                            await gate.createSellOrder(sell_amount, sell_price);
+                        const makeSell = async () => {
+                            deployed_buy_order = await gate.getOrder(deployed_buy_order.id);
+                            if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
+                                makeSell();
+                            } else {
+                                const completed_buy_order = deployed_buy_order;
 
-                                            let date = Date.now();
+                                let sell_price = completed_buy_order.filledTotal / completed_buy_order.amount;
+                                let sell_amount = completed_buy_order.amount - completed_buy_order.fee;
+                                sell_price *= gain;
 
-                                            console.log(date);
+                                await gate.createSellOrder(sell_amount, sell_price);
 
-                                            (function cancelAllOrders() {
-                                                const cancelOrders = () => {
-                                                    gate.cancelAllOrders().then(order => {
-                                                        if (order === undefined || order.status !== 'cancelled') {
-                                                            cancelOrders();
-                                                        }
-                                                    });
+                                let date = Date.now();
 
-                                                    // @todo Implement separate limit param.
-                                                    gate.getAllMarketOrders(5).then(all_orders => {
-                                                        let buy_orders = gate.getMarketBuyOrders(all_orders);
-                                                        let sell_price = buy_orders[2][0];
-                                                        console.log(sell_price);
-                                                        console.log(sell_amount);
+                                console.log(date);
 
-                                                        gate.createSellOrder(sell_amount, sell_price).then(value => {
-                                                            _callback();
-                                                        });
-                                                    });
-                                                }
+                                (function cancelAllOrders() {
+                                    const cancelOrders = () => {
+                                        gate.cancelAllOrders().then(order => {
+                                            if (order === undefined || order.status !== 'cancelled') {
+                                                cancelOrders();
+                                            }
+                                        });
 
-                                                if (Date.now() - date >= 3000) {
-                                                    console.log('yea')
-                                                    cancelOrders();
-                                                } else {
-                                                    console.log(Date.now() - date);
-                                                    setTimeout(cancelAllOrders, 500);
-                                                }
-                                            }());
-                                        }
-                                    });
-                                }
+                                        // @todo Implement separate limit param.
+                                        gate.getAllMarketOrders(5).then(all_orders => {
+                                            let buy_orders = gate.getMarketBuyOrders(all_orders);
+                                            let sell_price = buy_orders[2][0];
+                                            console.log(sell_price);
+                                            console.log(sell_amount);
 
-                                if (buy_order !== undefined) {
-                                    getCompletedOrder();
-                                } else {
-                                    getStartupSaleStart();
-                                }
-                            });
+                                            gate.createSellOrder(sell_amount, sell_price).then(value => {
+                                                _callback();
+                                            });
+                                        });
+                                    }
+
+                                    if (Date.now() - date >= 3000) {
+                                        console.log('yea')
+                                        cancelOrders();
+                                    } else {
+                                        console.log(Date.now() - date);
+                                        setTimeout(cancelAllOrders, 500);
+                                    }
+                                }());
+                            }
                         }
-                    });
+
+                        if (deployed_buy_order !== undefined) {
+                            makeSell();
+                        } else {
+                            start();
+                        }
+                    }
                 }
-                getStartupSaleStart();
+                start();
                 break;
             case 'Huobi':
             case 'Kucoin':
