@@ -1,4 +1,4 @@
-class StartupExchange {
+class ExchangeBase {
 
     spotApi;
     currencyPair;
@@ -32,4 +32,4 @@ class StartupExchange {
     }
 }
 
-module.exports = StartupExchange;
+module.exports = ExchangeBase;

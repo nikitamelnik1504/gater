@@ -1,9 +1,9 @@
-const StartupExchange = require('./StartupExchange.js');
+const ExchangeBase = require('../Base/ExchangeBase.js');
 const GateApi = require('gate-api');
-const config = require('../config.json');
+const config = require('../../config.json');
 const {Order} = require("gate-api");
 
-class GateStartup extends StartupExchange {
+class GateExchange extends ExchangeBase {
 
     initializeClient(config) {
         const client = new GateApi.ApiClient();
@@ -117,4 +117,4 @@ function decimalCount(num) {
     return 0;
 }
 
-module.exports = GateStartup;
+module.exports = GateExchange;
