@@ -80,7 +80,7 @@ class GateExchange extends ExchangeBase {
         return this.createOrder('sell', amount, price, force);
     }
 
-    async createBuyOrder(amount, price, force = false) {
+    createBuyOrder(amount, price, force = false) {
         return this.createOrder('buy', amount, price, force);
     }
 

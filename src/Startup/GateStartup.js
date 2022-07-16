@@ -11,8 +11,7 @@ class GateStartup {
 
             if (start_market_buy_orders.length === 0) {
                 console.log(`${gate.getCurrentTime()} ` + `Startup didn't start yet!`);
-                start();
-                return;
+                return start();
             }
 
             let buy_orders = gate.getMarketSellOrders(start_market_orders);
@@ -22,15 +21,13 @@ class GateStartup {
             let deployed_buy_order = await gate.createBuyOrder(buy_amount, buy_price, true);
 
             if (deployed_buy_order === undefined) {
-                start();
-                return;
+                return start();
             }
 
             await (async function makeSell() {
                 deployed_buy_order = await gate.getOrder(deployed_buy_order.id, true);
                 if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
-                    makeSell();
-                    return;
+                    return makeSell();
                 }
 
                 const completed_buy_order = deployed_buy_order;
@@ -50,8 +47,7 @@ class GateStartup {
                         const canceled_orders = await gate.cancelAllOrders();
 
                         if (canceled_orders === undefined) {
-                            cancelOrdersAndSellForLowerPrice();
-                            return;
+                            return cancelOrdersAndSellForLowerPrice();
                         }
 
                         // @todo Implement separate limit param.
@@ -69,8 +65,7 @@ class GateStartup {
 
                     if (Date.now() - date >= 3000) {
                         console.log('yea')
-                        cancelOrdersAndSellForLowerPrice();
-                        return;
+                        return cancelOrdersAndSellForLowerPrice();
                     }
 
                     console.log(Date.now() - date);
