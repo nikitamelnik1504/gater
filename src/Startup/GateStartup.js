@@ -8,52 +8,9 @@ class GateStartup {
         this.gate = new GateExchange(currency);
     }
 
-    async run(balance, amount_digits_after_comma, buy_depth, gain, _callback) {
-        const globalObject = this;
-
-        await (async function makeSell() {
-            const completed_buy_order = await globalObject.buyNewToken(balance, amount_digits_after_comma, buy_depth);
-
-            let sell_price = completed_buy_order.filledTotal / completed_buy_order.amount;
-            let sell_amount = completed_buy_order.amount - completed_buy_order.fee;
-            sell_price *= gain;
-
-            await globalObject.gate.createSellOrder(sell_amount, sell_price);
-
-            let date = Date.now();
-
-            console.log(date);
-
-            (function makeSellAgain() {
-                const cancelOrdersAndSellForLowerPrice = async () => {
-                    const canceled_orders = await globalObject.gate.cancelAllOrders();
-
-                    if (canceled_orders === undefined) {
-                        return cancelOrdersAndSellForLowerPrice();
-                    }
-
-                    // @todo Implement separate limit param.
-                    const end_market_orders = await globalObject.gate.getAllMarketOrders(5, true);
-
-                    let buy_orders = globalObject.gate.getMarketBuyOrders(end_market_orders);
-                    let sell_price = buy_orders[2][0];
-                    console.log(sell_price);
-                    console.log(sell_amount);
-
-                    globalObject.gate.createSellOrder(sell_amount, sell_price, true).then(value => {
-                        _callback();
-                    });
-                }
-
-                if (Date.now() - date >= 3000) {
-                    console.log('yea');
-                    return cancelOrdersAndSellForLowerPrice();
-                }
-
-                console.log(Date.now() - date);
-                setTimeout(makeSellAgain, 500);
-            }());
-        }());
+    async run(balance, amount_digits_after_comma, buy_depth) {
+        const completed_buy_order = await this.buyNewToken(balance, amount_digits_after_comma, buy_depth);
+        return this.sellNewToken(completed_buy_order);
     }
 
     async buyNewToken(balance, amount_digits_after_comma, buy_depth) {
@@ -83,6 +40,85 @@ class GateStartup {
         return deployed_buy_order;
     }
 
+    async sellNewToken(order) {
+        const base_price = order.price;
+
+        function isWhatPercentOf(numA, numB) {
+            return Math.floor((numA / numB) * 100);
+        }
+
+        const max_sell_price = await new Promise((resolve) => {
+            const timer = setInterval(async () => {
+                console.log('searching best moment...');
+                const market_orders = await this.gate.getAllMarketOrders(5, true);
+                const market_buy_orders = this.gate.getMarketBuyOrders(market_orders);
+
+                if (isWhatPercentOf(market_buy_orders[1][0] - base_price, base_price) < 2) {
+                    clearInterval(timer);
+                    resolve(market_buy_orders[1][0]);
+                }
+            }, 1000);
+        });
+
+        let sell_amount = order.amount - order.fee;
+        const deployed_sell_order = await this.gate.createSellOrder(sell_amount, max_sell_price);
+
+        if (deployed_sell_order.status !== 'closed') {
+            return await (async function completeSell(order = false, first_time = false) {
+                let time_spent = 0;
+                const globalObject = this;
+
+                const getCompletion = async (order_id, time_delay, max_waiting_time) => {
+                    return new Promise((resolve) => {
+                        const timer = setInterval(async () => {
+                            time_spent += time_delay;
+                            if (time_spent > max_waiting_time) {
+                                resolve(false);
+                            }
+
+                            const current_sell_order = await globalObject.gate.getOrder(order_id, true);
+
+                            if (current_sell_order === 'closed') {
+                                clearInterval(timer);
+                                resolve(true);
+                            }
+                        }, 1000);
+                    });
+                };
+
+                const resellOrder = async () => {
+                    const canceled_orders = await globalObject.gate.cancelAllOrders();
+                    if (canceled_orders === undefined) {
+                        return resellOrder();
+                    }
+
+                    const market_orders = await globalObject.gate.getAllMarketOrders(5, true);
+                    const market_buy_orders = globalObject.gate.getMarketBuyOrders(market_orders);
+
+                    let sell_price = market_buy_orders[2][0];
+
+                    const new_order = await globalObject.gate.createSellOrder(sell_amount, sell_price, true);
+                    return completeSell(new_order, false);
+                };
+
+                if (first_time === true) {
+                    const is_order_completed = await getCompletion(order.id, 1000, 4000);
+                    if (is_order_completed === false) {
+                        return resellOrder();
+                    }
+                }
+
+                if (first_time === false) {
+                    const is_order_completed = await getCompletion(order.id, 1000, 2000);
+                    if (is_order_completed === false) {
+                        return resellOrder();
+                    }
+                }
+            })(deployed_sell_order, true);
+        }
+
+        return true;
+    }
 }
 
 module.exports = GateStartup;

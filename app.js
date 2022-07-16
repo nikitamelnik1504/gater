@@ -7,7 +7,7 @@ const port = 8080;
 
 app.listen(port, function () {
     let exchange = new StartupSale();
-    exchange.start(startup_config.exchange, startup_config.currency, startup_config.balance, startup_config.amount_digits_after_comma, startup_config.buy_depth, startup_config.gain, function () {
+    exchange.start(startup_config.exchange, startup_config.currency, startup_config.balance, startup_config.amount_digits_after_comma, startup_config.buy_depth).then(() => {
         process.exit(1);
     });
 })
