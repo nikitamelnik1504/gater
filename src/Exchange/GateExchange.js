@@ -106,6 +106,24 @@ class GateExchange extends ExchangeBase {
         }
     }
 
+    cancelAllOrders(force = false) {
+        const request = () => {
+            return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot', side: 'sell'})
+                .then(value => {
+                    return value;
+                }, error => {
+                    console.log(error.response.data)
+                    return error;
+                });
+        };
+
+        if (force === true) {
+            return this.makeAsyncRequest(request);
+        } else {
+            return request().then(result => result.body);
+        }
+    }
+
     logOrder(type, order) {
         if (type === 'create') {
             console.log(`${this.getCurrentTime()} ` + `Created Order: ${order.id};
@@ -122,15 +140,6 @@ class GateExchange extends ExchangeBase {
         Current Status: ${order.status}
         `);
         }
-    }
-
-    cancelAllOrders() {
-        return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot', side: 'sell'})
-            .then(value => {
-                return value.body;
-            }, error => {
-                console.log(error.response.data)
-            });
     }
 
     async makeAsyncRequest(request) {

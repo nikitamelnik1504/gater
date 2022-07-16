@@ -61,7 +61,7 @@ class GateStartup {
         });
 
         let sell_amount = order.amount - order.fee;
-        const deployed_sell_order = await this.gate.createSellOrder(sell_amount, max_sell_price);
+        const deployed_sell_order = await this.gate.createSellOrder(sell_amount, max_sell_price, true);
 
         if (deployed_sell_order.status !== 'closed') {
             return await (async function completeSell(order = false, first_time = false) {
@@ -87,7 +87,7 @@ class GateStartup {
                 };
 
                 const resellOrder = async () => {
-                    const canceled_orders = await globalObject.gate.cancelAllOrders();
+                    const canceled_orders = await globalObject.gate.cancelAllOrders(true);
                     if (canceled_orders === undefined) {
                         return resellOrder();
                     }
