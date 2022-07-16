@@ -84,8 +84,8 @@ class GateExchange extends ExchangeBase {
         return this.createOrder('buy', amount, price, force);
     }
 
-    getAvailableAmountToBuy(balance, price, amount_digits_after_comma) {
-        return (balance / price).toFixed(amount_digits_after_comma);
+    getAvailableAmountToBuy(balance, price) {
+        return (balance / price).toFixed(5);
     }
 
     getOrder(id, force = false) {

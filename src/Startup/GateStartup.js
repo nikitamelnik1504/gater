@@ -8,33 +8,33 @@ class GateStartup {
         this.gate = new GateExchange(currency);
     }
 
-    async run(balance, amount_digits_after_comma, buy_depth) {
-        const completed_buy_order = await this.buyNewToken(balance, amount_digits_after_comma, buy_depth);
+    async run(balance, buy_depth) {
+        const completed_buy_order = await this.buyNewToken(balance, buy_depth);
         return this.sellNewToken(completed_buy_order);
     }
 
-    async buyNewToken(balance, amount_digits_after_comma, buy_depth) {
+    async buyNewToken(balance, buy_depth) {
         const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true);
         const start_market_buy_orders = this.gate.getMarketBuyOrders(start_market_orders);
 
         if (start_market_buy_orders.length === 0) {
             console.log(`${this.gate.getCurrentTime()} ` + `Startup didn't start yet!`);
-            return this.buyNewToken(balance, amount_digits_after_comma, buy_depth);
+            return this.buyNewToken(balance, buy_depth);
         }
 
         let buy_orders = this.gate.getMarketSellOrders(start_market_orders);
         let buy_price = buy_orders[buy_depth][0];
-        let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price, amount_digits_after_comma);
+        let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
 
         let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true);
 
         if (deployed_buy_order === undefined) {
-            return this.buyNewToken(balance, amount_digits_after_comma, buy_depth);
+            return this.buyNewToken(balance, buy_depth);
         }
 
         deployed_buy_order = await this.gate.getOrder(deployed_buy_order.id, true);
         if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
-            return this.buyNewToken(balance, amount_digits_after_comma, buy_depth);
+            return this.buyNewToken(balance, buy_depth);
         }
 
         return deployed_buy_order;
