@@ -19,7 +19,7 @@ class GateStartup {
             let buy_price = buy_orders[buy_depth][0];
             let buy_amount = gate.getAvailableAmountToBuy(balance, buy_price, amount_digits_after_comma);
 
-            let deployed_buy_order = await gate.createBuyOrder(buy_amount, buy_price);
+            let deployed_buy_order = await gate.createBuyOrder(buy_amount, buy_price, true);
 
             if (deployed_buy_order === undefined) {
                 start();
@@ -27,7 +27,7 @@ class GateStartup {
             }
 
             await (async function makeSell() {
-                deployed_buy_order = await gate.getOrder(deployed_buy_order.id);
+                deployed_buy_order = await gate.getOrder(deployed_buy_order.id, true);
                 if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
                     makeSell();
                     return;
@@ -55,14 +55,14 @@ class GateStartup {
                         }
 
                         // @todo Implement separate limit param.
-                        const end_market_orders = await gate.getAllMarketOrders(5);
+                        const end_market_orders = await gate.getAllMarketOrders(5, true);
 
                         let buy_orders = gate.getMarketBuyOrders(end_market_orders);
                         let sell_price = buy_orders[2][0];
                         console.log(sell_price);
                         console.log(sell_amount);
 
-                        gate.createSellOrder(sell_amount, sell_price).then(value => {
+                        gate.createSellOrder(sell_amount, sell_price, true).then(value => {
                             _callback();
                         });
                     }

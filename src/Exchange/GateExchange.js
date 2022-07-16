@@ -24,32 +24,22 @@ class GateExchange extends ExchangeBase {
     }
 
     async getAllMarketOrders(limit, force = false) {
-        if (force === true) {
-            let requests = [];
-
-            for (let i = 0; i < 10; i++) {
-                requests.push(this.spotApi.listOrderBook(this.currencyPair, {
-                    'interval': '0', 'limit': limit + 1
-                }));
-            }
-
-            return new Promise((resolve) => {
-                Promise.all(requests.map(async (item) => {
-                    const result = await item;
-                    if (result.response.status === 200) {
-                        resolve(result.body);
-                    }
-                }));
-            });
-        } else {
+        const request = () => {
             return this.spotApi.listOrderBook(this.currencyPair, {
                 'interval': '0', 'limit': limit + 1
-            }).then(orders => {
+            }).then(result => {
                 console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
-                return orders.body;
+                return result;
             }, error => {
                 console.log(error.response.data);
+                return error;
             });
+        };
+
+        if (force === true) {
+            return this.makeAsyncRequest(request);
+        } else {
+            return request().then(result => result.body);
         }
     }
 
@@ -61,40 +51,59 @@ class GateExchange extends ExchangeBase {
         return all_orders.bids;
     }
 
-    createOrder(side, amount, price) {
+    createOrder(side, amount, price, force = false) {
         const order = new Order();
         order.currencyPair = this.currencyPair;
         order.side = side;
         order.amount = amount;
         order.price = price;
-        return this.spotApi.createOrder(order).then(value => {
-            console.log(`${this.getCurrentTime()} ` + `Order of ${side} side placed successfully.`);
-            this.logOrder('create', value.body);
-            return value.body;
-        }, error => {
-            console.log(error.response.data);
-        });
+
+        const request = () => {
+            return this.spotApi.createOrder(order).then(result => {
+                console.log(`${this.getCurrentTime()} ` + `Order of ${side} side placed successfully.`);
+                this.logOrder('create', result.body);
+                return result;
+            }, error => {
+                console.log(error.response.data);
+                return error;
+            });
+        };
+
+        if (force === true) {
+            return this.makeAsyncRequest(request);
+        } else {
+            return request().then(result => result.body);
+        }
     }
 
-    createSellOrder(amount, price) {
-        return this.createOrder('sell', amount, price);
+    async createSellOrder(amount, price, force = false) {
+        return this.createOrder('sell', amount, price, force);
     }
 
-    createBuyOrder(amount, price) {
-        return this.createOrder('buy', amount, price);
+    async createBuyOrder(amount, price, force = false) {
+        return this.createOrder('buy', amount, price, force);
     }
 
     getAvailableAmountToBuy(balance, price, amount_digits_after_comma) {
         return (balance / price).toFixed(amount_digits_after_comma);
     }
 
-    getOrder(id) {
-        return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(value => {
-            this.logOrder('get', value.body);
-            return value.body;
-        }, error => {
-            console.log(error.response.data);
-        });
+    getOrder(id, force = false) {
+        const request = () => {
+            return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(value => {
+                this.logOrder('get', value.body);
+                return value;
+            }, error => {
+                console.log(error.response.data);
+                return error;
+            });
+        };
+
+        if (force === true) {
+            return this.makeAsyncRequest(request);
+        } else {
+            return request().then(result => result.body);
+        }
     }
 
     logOrder(type, order) {
@@ -122,6 +131,24 @@ class GateExchange extends ExchangeBase {
             }, error => {
                 console.log(error.response.data)
             });
+    }
+
+    async makeAsyncRequest(request) {
+        let requests = [];
+
+        for (let i = 0; i < 10; i++) {
+            requests.push(request());
+        }
+
+        return new Promise((resolve) => {
+            Promise.all(requests.map(async (item) => {
+                const result = await item;
+
+                if (result.response.status === 200 || result.response.status === 201) {
+                    resolve(result.body);
+                }
+            }));
+        });
     }
 }
 
