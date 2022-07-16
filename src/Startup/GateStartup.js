@@ -6,7 +6,7 @@ class GateStartup {
         let gate = new GateExchange(currency);
 
         (async function start() {
-            const start_market_orders = await gate.getAllMarketOrders(buy_depth);
+            const start_market_orders = await gate.getAllMarketOrders(buy_depth, true);
             const start_market_buy_orders = gate.getMarketBuyOrders(start_market_orders);
 
             if (start_market_buy_orders.length === 0) {

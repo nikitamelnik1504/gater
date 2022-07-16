@@ -23,15 +23,34 @@ class GateExchange extends ExchangeBase {
         return current_date.toLocaleTimeString();
     }
 
-    getAllMarketOrders(limit) {
-        return this.spotApi.listOrderBook(this.currencyPair, {
-            'interval': '0', 'limit': limit + 1
-        }).then(orders => {
-            console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
-            return orders.body;
-        }, error => {
-            console.log(error.response.data);
-        });
+    async getAllMarketOrders(limit, force = false) {
+        if (force === true) {
+            let requests = [];
+
+            for (let i = 0; i < 10; i++) {
+                requests.push(this.spotApi.listOrderBook(this.currencyPair, {
+                    'interval': '0', 'limit': limit + 1
+                }));
+            }
+
+            return new Promise((resolve) => {
+                Promise.all(requests.map(async (item) => {
+                    const result = await item;
+                    if (result.response.status === 200) {
+                        resolve(result.body);
+                    }
+                }));
+            });
+        } else {
+            return this.spotApi.listOrderBook(this.currencyPair, {
+                'interval': '0', 'limit': limit + 1
+            }).then(orders => {
+                console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
+                return orders.body;
+            }, error => {
+                console.log(error.response.data);
+            });
+        }
     }
 
     getMarketSellOrders(all_orders) {
