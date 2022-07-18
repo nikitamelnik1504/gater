@@ -7,6 +7,7 @@ const logFormat = printf(({level, message, timestamp}) => {
 });
 
 const logger = createLogger({
+    level: 'debug',
     levels: config.syslog.levels,
     format: combine(
         timestamp(),
