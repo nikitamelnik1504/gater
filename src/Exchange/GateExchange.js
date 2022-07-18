@@ -19,24 +19,17 @@ class GateExchange extends ExchangeBase {
         this.spotApi = new GateApi.SpotApi(client);
     }
 
-    getCurrentTime() {
-        let current_date = new Date();
-        return current_date.toLocaleTimeString();
-    }
-
     async getAllMarketOrders(limit, force = false) {
-        const request = () => {
+        const request = async () => {
             return this.spotApi.listOrderBook(this.currencyPair, {
                 'interval': '0', 'limit': limit + 1
             }).then(result => {
                 logger.debug('Market orders received successfully.');
                 logger.debug(result);
-
                 return result;
             }, error => {
                 logger.debug('Market orders not received.');
                 logger.debug(error);
-
                 return error;
             });
         };
@@ -68,7 +61,7 @@ class GateExchange extends ExchangeBase {
         order.amount = amount;
         order.price = price;
 
-        const request = () => {
+        const request = async () => {
             return this.spotApi.createOrder(order).then(result => {
                 logger.debug(`Order of ${side} side placed successfully.`);
                 logger.debug(result);
@@ -105,57 +98,56 @@ class GateExchange extends ExchangeBase {
         return (balance / price).toFixed(5);
     }
 
-    getOrder(id, force = false) {
-        const request = () => {
-            return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(value => {
-                this.logOrder('get', value.body);
-                return value;
+    async getOrder(id, force = false) {
+        const request = async () => {
+            return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(result => {
+                logger.debug(`Order ${id} received successfully.`);
+                logger.debug(result);
+                return result;
             }, error => {
-                console.log(error.response.data);
+                logger.debug(`Order ${id} not received.`);
+                logger.debug(error);
                 return error;
             });
         };
 
         if (force === true) {
-            return this.makeAsyncRequest(request);
+            const result = await this.makeAsyncRequest(request);
+            logger.debug('Async requests completed.');
+            logger.debug(result);
+            return result;
         } else {
-            return request().then(result => result.body);
+            const result = await request();
+            logger.debug('Single request completed.');
+            logger.debug(result);
+            return result.then(result => result.body);
         }
     }
 
-    cancelAllOrders(force = false) {
-        const request = () => {
+    async cancelAllOrders(force = false) {
+        const request = async () => {
             return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot', side: 'sell'})
-                .then(value => {
-                    return value;
+                .then(result => {
+                    logger.debug('All orders were canceled successfully.');
+                    logger.debug(result);
+                    return result;
                 }, error => {
-                    console.log(error.response.data)
+                    logger.debug(`All orders weren't canceled.`);
+                    logger.debug(error);
                     return error;
                 });
         };
 
         if (force === true) {
-            return this.makeAsyncRequest(request);
+            const result = await this.makeAsyncRequest(request);
+            logger.debug('Async requests completed.');
+            logger.debug(result);
+            return result;
         } else {
-            return request().then(result => result.body);
-        }
-    }
-
-    logOrder(type, order) {
-        if (type === 'create') {
-            console.log(`${this.getCurrentTime()} ` + `Created Order: ${order.id};
-            Price: ${order.price}
-            Amount: ${order.amount}
-            Current Status: ${order.status}
-           `);
-        }
-        if (type === 'get') {
-            console.log(`${this.getCurrentTime()} ` + `Received Order: ${order.id};
-        Price: ${order.price}
-        Amount: ${order.amount}
-        Fee: ${order.fee}
-        Current Status: ${order.status}
-        `);
+            const result = await request();
+            logger.debug('Single request completed.');
+            logger.debug(result);
+            return result.then(result => result.body);
         }
     }
 
@@ -176,17 +168,6 @@ class GateExchange extends ExchangeBase {
             }));
         });
     }
-}
-
-function decimalCount(num) {
-    // Convert to String
-    const numStr = String(num);
-    // String Contains Decimal
-    if (numStr.includes('.')) {
-        return numStr.split('.')[1].length;
-    }
-    // String Does Not Contain Decimal
-    return 0;
 }
 
 module.exports = GateExchange;

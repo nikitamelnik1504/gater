@@ -52,6 +52,7 @@ class GateStartup {
             return this.buyNewToken(balance, buy_depth);
         }
 
+        logger.info('Congrats! Buy order completed.');
         return deployed_buy_order;
     }
 
