@@ -164,6 +164,7 @@ class GateStartup {
                 }
             })(deployed_sell_order, true);
         }
+        logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');
 
         return true;
     }
