@@ -16,6 +16,7 @@ class GateStartup {
     }
 
     async buyNewToken(balance, buy_depth) {
+        logger.notice('Buy process has been started.');
         const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true);
         logger.info('Market orders received successfully.');
         logger.debug(start_market_orders);
@@ -34,7 +35,7 @@ class GateStartup {
         let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
         logger.info(`Calculated available amount to buy: ${buy_amount}.`);
 
-        logger.notice('Order place process has been started. Please wait...');
+        logger.notice('Buy order place process has been started. Please wait...');
         let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true);
         logger.info('Order placed successfully. Waiting for completion...')
         logger.debug(deployed_buy_order);
@@ -57,6 +58,8 @@ class GateStartup {
     }
 
     async sellNewToken(order) {
+        logger.notice('Sell process has been started.');
+        logger.debug(order);
         const base_price = order.price;
 
         function isWhatPercentOf(numA, numB) {
@@ -64,20 +67,29 @@ class GateStartup {
         }
 
         const max_sell_price = await new Promise((resolve) => {
+            logger.notice('Waiting for best price to sell...');
             const timer = setInterval(async () => {
-                console.log('searching best moment...');
                 const market_orders = await this.gate.getAllMarketOrders(5, true);
+                logger.info('Market orders received successfully.');
+                logger.debug(market_orders);
                 const market_buy_orders = this.gate.getMarketBuyOrders(market_orders);
 
                 if (isWhatPercentOf(market_buy_orders[1][0] - base_price, base_price) < 2) {
                     clearInterval(timer);
+                    logger.info(`The best sell price detected: ${market_buy_orders[1][0]}.`);
                     resolve(market_buy_orders[1][0]);
                 }
             }, 1000);
         });
+        logger.debug(max_sell_price);
 
         let sell_amount = order.amount - order.fee;
+        logger.info(`Calculated possible amount of crypto to sell (including fee) ${sell_amount}.`);
+
+        logger.notice('Sell order place process has been started. Please wait...');
         const deployed_sell_order = await this.gate.createSellOrder(sell_amount, max_sell_price, true);
+        logger.info('Order placed successfully. Waiting for completion...');
+        logger.debug(deployed_sell_order);
 
         if (deployed_sell_order.status !== 'closed') {
             return await (async function completeSell(order = false, first_time = false) {
@@ -86,16 +98,22 @@ class GateStartup {
 
                 const getCompletion = async (order_id, time_delay, max_waiting_time) => {
                     return new Promise((resolve) => {
+                        logger.notice('Waiting for sell timeout...');
                         const timer = setInterval(async () => {
                             time_spent += time_delay;
                             if (time_spent > max_waiting_time) {
                                 resolve(false);
                             }
 
+                            logger.notice('Loading deployed sell order...');
                             const current_sell_order = await globalObject.gate.getOrder(order_id, true);
+                            logger.info('Deployed order loaded successfully.');
+                            logger.debug(current_sell_order);
 
-                            if (current_sell_order === 'closed') {
+                            if (current_sell_order.status === 'closed') {
                                 clearInterval(timer);
+                                logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');
+                                logger.debug(current_sell_order);
                                 resolve(true);
                             }
                         }, 1000);
@@ -103,7 +121,11 @@ class GateStartup {
                 };
 
                 const resellOrder = async () => {
+                    logger.notice('Reselling order process has been started. Please wait...');
                     const canceled_orders = await globalObject.gate.cancelAllOrders(true);
+                    logger.info('All exist orders were canceled successfully.');
+                    logger.debug(canceled_orders);
+
                     if (canceled_orders === undefined) {
                         return resellOrder();
                     }
