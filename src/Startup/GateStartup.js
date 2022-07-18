@@ -131,17 +131,26 @@ class GateStartup {
                     }
 
                     const market_orders = await globalObject.gate.getAllMarketOrders(5, true);
+                    logger.info('Market orders received successfully.');
+                    logger.debug(market_orders);
+
                     const market_buy_orders = globalObject.gate.getMarketBuyOrders(market_orders);
 
                     let sell_price = market_buy_orders[2][0];
+                    logger.info(`Sell price selected: ${sell_price}.`);
 
+                    logger.notice('Sell order place process has been started. Please wait...');
                     const new_order = await globalObject.gate.createSellOrder(sell_amount, sell_price, true);
+                    logger.info('Order placed successfully. Waiting for completion...');
+                    logger.debug(new_order);
+
                     return completeSell(new_order, false);
                 };
 
                 if (first_time === true) {
                     const is_order_completed = await getCompletion(order.id, 1000, 4000);
                     if (is_order_completed === false) {
+                        logger.warning('Order was not completed. Wait for new try...');
                         return resellOrder();
                     }
                 }
@@ -149,6 +158,7 @@ class GateStartup {
                 if (first_time === false) {
                     const is_order_completed = await getCompletion(order.id, 1000, 2000);
                     if (is_order_completed === false) {
+                        logger.warning('Order was not completed. Wait for new try...');
                         return resellOrder();
                     }
                 }
