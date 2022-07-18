@@ -29,7 +29,10 @@ class GateStartup {
 
         let buy_orders = this.gate.getMarketSellOrders(start_market_orders);
         let buy_price = buy_orders[buy_depth][0];
+        logger.info(`Buy price selected ${buy_price}`);
+
         let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
+        logger.info(`Calculated available amount to buy: ${buy_price}.`);
 
         let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true);
 

@@ -34,7 +34,7 @@ class GateExchange extends ExchangeBase {
 
                 return result;
             }, error => {
-                logger.error('Market orders not received.');
+                logger.warning('Market orders not received.');
                 logger.debug(error);
 
                 return error;
@@ -70,11 +70,12 @@ class GateExchange extends ExchangeBase {
 
         const request = () => {
             return this.spotApi.createOrder(order).then(result => {
-                console.log(`${this.getCurrentTime()} ` + `Order of ${side} side placed successfully.`);
-                this.logOrder('create', result.body);
+                logger.debug(`Order of ${side} side placed successfully.`);
+                logger.debug(result);
                 return result;
             }, error => {
-                console.log(error.response.data);
+                logger.warning(`Order has not placed.`);
+                logger.debug(error);
                 return error;
             });
         };
