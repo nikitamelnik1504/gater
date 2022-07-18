@@ -9,7 +9,7 @@ const moment = require("moment-timezone");
 const port = 8080;
 
 const logFormat = printf(({level, message, timestamp}) => {
-    return `${level} (${timestamp}): ${message}`;
+    return `${level} (${timestamp}): ${JSON.stringify(message)}`;
 });
 
 const logger = createLogger({
@@ -20,8 +20,10 @@ const logger = createLogger({
         logFormat
     ),
     transports: [
-        new transports.Console(),
-        new transports.File({filename: 'logs/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log'})
+        new transports.Console({level: 'info', format: format.combine(format.colorize(), logFormat)}),
+        new transports.File({
+            filename: 'logs/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log'
+        })
     ]
 })
 
@@ -29,6 +31,10 @@ app.listen(port, function () {
     logger.info('Script started');
 
     let exchange = new StartupSale();
+
+    logger.debug('Received startup config...');
+    logger.debug(startup_config);
+
     exchange.start(startup_config.exchange, startup_config.currency, startup_config.balance, startup_config.buy_depth).then(() => {
         process.exit(1);
     });
