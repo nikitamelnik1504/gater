@@ -1,13 +1,13 @@
-const {createLogger, format, transports} = require("winston");
+const {createLogger, format, transports, config} = require("winston");
 const {combine, timestamp, printf} = format;
 const moment = require("moment-timezone");
 
 const logFormat = printf(({level, message, timestamp}) => {
-    return `${level} (${timestamp}): ${JSON.stringify(message)}`;
+    return `${level} (${timestamp}): ${message}`;
 });
 
 const logger = createLogger({
-    level: 'debug',
+    levels: config.syslog.levels,
     format: combine(
         timestamp(),
         format.splat(),
@@ -16,11 +16,13 @@ const logger = createLogger({
     transports: [
         new transports.Console({level: 'info', format: format.combine(format.colorize(), logFormat)}),
         new transports.File({
-            filename: 'logs/combined/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log'
+            filename: 'logs/combined/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log',
+            format: combine(format.json())
         }),
         new transports.File({
             filename: 'logs/error/' + 'error_' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log',
-            level: 'error'
+            level: 'error',
+            format: combine(format.json())
         })
     ]
 });

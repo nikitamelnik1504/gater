@@ -2,6 +2,7 @@ const ExchangeBase = require('../Base/ExchangeBase.js');
 const GateApi = require('gate-api');
 const config = require('../../config.json');
 const {Order} = require("gate-api");
+const logger = require('../Logger/Logger.js');
 
 class GateExchange extends ExchangeBase {
 
@@ -28,21 +29,27 @@ class GateExchange extends ExchangeBase {
             return this.spotApi.listOrderBook(this.currencyPair, {
                 'interval': '0', 'limit': limit + 1
             }).then(result => {
-                console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
+                logger.debug('Market orders received successfully.');
+                logger.debug(result);
+
                 return result;
             }, error => {
-                // @todo Fix issue.
-                if (error !== undefined) {
-                    console.log(error.response.data);
-                }
+                logger.error('Market orders not received.');
+                logger.debug(error);
+
                 return error;
             });
         };
 
         if (force === true) {
-            return this.makeAsyncRequest(request);
+            const result = await this.makeAsyncRequest(request);
+            logger.debug('Async requests completed.');
+            logger.debug(result);
+            return result;
         } else {
-            return request().then(result => result.body);
+            const result = await request();
+            logger.debug('Single request completed.');
+            return result.then(result => result.body);
         }
     }
 

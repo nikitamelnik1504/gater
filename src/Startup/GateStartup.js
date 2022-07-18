@@ -1,4 +1,5 @@
 const GateExchange = require('../Exchange/GateExchange.js');
+const logger = require('../Logger/Logger.js');
 
 class GateStartup {
 
@@ -6,6 +7,7 @@ class GateStartup {
 
     constructor(currency) {
         this.gate = new GateExchange(currency);
+        logger.info(`Starting startup work for ${currency} pair.`);
     }
 
     async run(balance, buy_depth) {
@@ -15,10 +17,13 @@ class GateStartup {
 
     async buyNewToken(balance, buy_depth) {
         const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true);
+        logger.info('Market orders received successfully.');
+        logger.debug(start_market_orders);
+
         const start_market_buy_orders = this.gate.getMarketBuyOrders(start_market_orders);
 
         if (start_market_buy_orders.length === 0) {
-            console.log(`${this.gate.getCurrentTime()} ` + `Startup didn't start yet!`);
+            logger.notice(`Startup didn't start yet!`);
             return this.buyNewToken(balance, buy_depth);
         }
 

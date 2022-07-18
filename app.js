@@ -7,7 +7,7 @@ const app = express();
 const port = 8080;
 
 app.listen(port, function () {
-    logger.info('Script started');
+    logger.info('Script successfully started.');
 
     let exchange = new StartupSale();
 
