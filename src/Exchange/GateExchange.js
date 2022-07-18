@@ -31,7 +31,10 @@ class GateExchange extends ExchangeBase {
                 console.log(`${this.getCurrentTime()} ` + 'Market orders received successfully.');
                 return result;
             }, error => {
-                console.log(error.response.data);
+                // @todo Fix issue.
+                if (error !== undefined) {
+                    console.log(error.response.data);
+                }
                 return error;
             });
         };
