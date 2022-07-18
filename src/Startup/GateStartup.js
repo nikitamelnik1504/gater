@@ -34,6 +34,7 @@ class GateStartup {
         let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
         logger.info(`Calculated available amount to buy: ${buy_amount}.`);
 
+        logger.notice('Order place process has been started. Please wait...');
         let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true);
         logger.info('Order placed successfully. Waiting for completion...')
         logger.debug(deployed_buy_order);
@@ -42,7 +43,11 @@ class GateStartup {
             return this.buyNewToken(balance, buy_depth);
         }
 
+        logger.notice('Loading deployed buy order...');
         deployed_buy_order = await this.gate.getOrder(deployed_buy_order.id, true);
+        logger.info('Deployed order loaded successfully.');
+        logger.debug(deployed_buy_order);
+
         if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
             return this.buyNewToken(balance, buy_depth);
         }
