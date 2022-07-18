@@ -22,7 +22,11 @@ const logger = createLogger({
     transports: [
         new transports.Console({level: 'info', format: format.combine(format.colorize(), logFormat)}),
         new transports.File({
-            filename: 'logs/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log'
+            filename: 'logs/combined/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log'
+        }),
+        new transports.File({
+            filename: 'logs/error/' + 'error_' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log',
+            level: 'error'
         })
     ]
 })
