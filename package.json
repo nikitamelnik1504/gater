@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "dependencies": {
     "express": "^4.18.1",
-    "gate-api": "^5.24.0"
+    "gate-api": "^5.24.0",
+    "moment-timezone": "^0.5.34",
+    "winston": "^3.8.1"
   },
   "scripts": {
     "start": "node app.js",
