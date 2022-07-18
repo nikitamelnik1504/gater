@@ -34,7 +34,7 @@ class GateExchange extends ExchangeBase {
 
                 return result;
             }, error => {
-                logger.warning('Market orders not received.');
+                logger.debug('Market orders not received.');
                 logger.debug(error);
 
                 return error;
@@ -61,7 +61,7 @@ class GateExchange extends ExchangeBase {
         return all_orders.bids;
     }
 
-    createOrder(side, amount, price, force = false) {
+    async createOrder(side, amount, price, force = false) {
         const order = new Order();
         order.currencyPair = this.currencyPair;
         order.side = side;
@@ -74,16 +74,22 @@ class GateExchange extends ExchangeBase {
                 logger.debug(result);
                 return result;
             }, error => {
-                logger.warning(`Order has not placed.`);
+                logger.debug(`Order has not placed.`);
                 logger.debug(error);
                 return error;
             });
         };
 
         if (force === true) {
-            return this.makeAsyncRequest(request);
+            const result = await this.makeAsyncRequest(request);
+            logger.debug('Async requests completed.');
+            logger.debug(result);
+            return result;
         } else {
-            return request().then(result => result.body);
+            const result = await request();
+            logger.debug('Single request completed.');
+            logger.debug(result);
+            return result.then(result => result.body);
         }
     }
 
