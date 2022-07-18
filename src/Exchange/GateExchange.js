@@ -34,16 +34,7 @@ class GateExchange extends ExchangeBase {
             });
         };
 
-        if (force === true) {
-            const result = await this.makeAsyncRequest(request);
-            logger.debug('Async requests completed.');
-            logger.debug(result);
-            return result;
-        } else {
-            const result = await request();
-            logger.debug('Single request completed.');
-            return result.then(result => result.body);
-        }
+        return this.makeRequest(request, force);
     }
 
     getMarketSellOrders(all_orders) {
@@ -60,6 +51,8 @@ class GateExchange extends ExchangeBase {
         order.side = side;
         order.amount = amount;
         order.price = price;
+        logger.debug('Order object built successfully.');
+        logger.debug(order);
 
         const request = async () => {
             return this.spotApi.createOrder(order).then(result => {
@@ -73,17 +66,7 @@ class GateExchange extends ExchangeBase {
             });
         };
 
-        if (force === true) {
-            const result = await this.makeAsyncRequest(request);
-            logger.debug('Async requests completed.');
-            logger.debug(result);
-            return result;
-        } else {
-            const result = await request();
-            logger.debug('Single request completed.');
-            logger.debug(result);
-            return result.then(result => result.body);
-        }
+        return this.makeRequest(request, force);
     }
 
     async createSellOrder(amount, price, force = false) {
@@ -111,17 +94,7 @@ class GateExchange extends ExchangeBase {
             });
         };
 
-        if (force === true) {
-            const result = await this.makeAsyncRequest(request);
-            logger.debug('Async requests completed.');
-            logger.debug(result);
-            return result;
-        } else {
-            const result = await request();
-            logger.debug('Single request completed.');
-            logger.debug(result);
-            return result.then(result => result.body);
-        }
+        return this.makeRequest(request, force);
     }
 
     async cancelAllOrders(force = false) {
@@ -138,17 +111,21 @@ class GateExchange extends ExchangeBase {
                 });
         };
 
+        return this.makeRequest(request, force);
+    }
+
+    async makeRequest(request, force = false) {
         if (force === true) {
             const result = await this.makeAsyncRequest(request);
             logger.debug('Async requests completed.');
             logger.debug(result);
             return result;
-        } else {
-            const result = await request();
-            logger.debug('Single request completed.');
-            logger.debug(result);
-            return result.then(result => result.body);
         }
+
+        const result = await request();
+        logger.debug('Single request completed.');
+        logger.debug(result);
+        return result.then(result => result.body);
     }
 
     async makeAsyncRequest(request) {
