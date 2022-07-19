@@ -2,7 +2,19 @@ const {createLogger, format, transports, config} = require("winston");
 const {combine, timestamp, printf} = format;
 const moment = require("moment-timezone");
 
+const formatAxiosResponse = (response) => {
+    if ((typeof response) !== "object") {
+        return response;
+    }
+    if (!response['response']) {
+        return response;
+    }
+    delete response['response']['request'];
+    return response;
+};
+
 const logFormat = printf(({level, message, timestamp}) => {
+    message = formatAxiosResponse(message);
     return `${level} (${timestamp}): ${message}`;
 });
 
@@ -25,7 +37,7 @@ const logger = createLogger({
             level: 'error',
             format: combine(format.json())
         })
-    ]
+    ],
 });
 
 module.exports = logger;
