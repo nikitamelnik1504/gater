@@ -40,30 +40,36 @@ class GateStartup {
         logger.info(`Calculated available amount to buy: ${buy_amount}.`);
 
         logger.notice('Buy order place process has been started. Please wait...');
-        try {
-            let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true);
-            logger.info('Order placed successfully. Waiting for completion...')
-            logger.debug(deployed_buy_order);
 
-            if (deployed_buy_order === undefined) {
-                return this.buyNewToken(balance, buy_depth);
-            }
+        let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true).catch((error) => {
+            logger.warning("Buy order wasn't deployed. Restarting...");
+            return this.buyNewToken(balance, buy_depth);
+        });
 
-            logger.notice('Loading deployed buy order...');
-            deployed_buy_order = await this.gate.getOrder(deployed_buy_order.id, true);
+        logger.info('Order placed successfully. Waiting for completion...');
+        logger.debug(deployed_buy_order);
+
+        logger.notice('Loading deployed buy order...');
+
+        const globalObject = this;
+
+        await (async function completeBuy() {
+            deployed_buy_order = await globalObject.gate.getOrder(deployed_buy_order.id, true).catch((error) => {
+                logger.warning("Deployed order wasn't loaded. Trying again...");
+                return completeBuy();
+            });
+
             logger.info('Deployed order loaded successfully.');
             logger.debug(deployed_buy_order);
 
             if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
-                return this.buyNewToken(balance, buy_depth);
+                // @todo Implement cancellation of order.
+                return globalObject.buyNewToken(balance, buy_depth);
             }
+        })();
 
-            logger.info('Congrats! Buy order completed.');
-            return deployed_buy_order;
-
-        } catch (error) {
-            return this.buyNewToken(balance, buy_depth);
-        }
+        logger.info('Congrats! Buy order completed.');
+        return deployed_buy_order;
     }
 
     async sellNewToken(order) {
