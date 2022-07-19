@@ -27,10 +27,8 @@ class GateExchange extends ExchangeBase {
                 logger.debug('Market orders received successfully.');
                 logger.debug(result);
                 return result;
-            }, error => {
-                logger.debug('Market orders not received.');
-                logger.debug(error);
-                return error;
+            }).catch(error => {
+                return this.catchError(error, 'Market orders not received.');
             });
         };
 
@@ -59,10 +57,8 @@ class GateExchange extends ExchangeBase {
                 logger.debug(`Order of ${side} side placed successfully.`);
                 logger.debug(result);
                 return result;
-            }, error => {
-                logger.debug(`Order has not placed.`);
-                logger.debug(error);
-                return error;
+            }).catch(error => {
+                return this.catchError(error, `Order has not placed.`);
             });
         };
 
@@ -87,10 +83,8 @@ class GateExchange extends ExchangeBase {
                 logger.debug(`Order ${id} received successfully.`);
                 logger.debug(result);
                 return result;
-            }, error => {
-                logger.debug(`Order ${id} not received.`);
-                logger.debug(error);
-                return error;
+            }).catch(error => {
+                return this.catchError(error, `Order ${id} not received.`);
             });
         };
 
@@ -104,10 +98,8 @@ class GateExchange extends ExchangeBase {
                     logger.debug('All orders were canceled successfully.');
                     logger.debug(result);
                     return result;
-                }, error => {
-                    logger.debug(`All orders weren't canceled.`);
-                    logger.debug(error);
-                    return error;
+                }).catch(error => {
+                    return this.catchError(error, "All orders weren't canceled.")
                 });
         };
 
@@ -144,6 +136,17 @@ class GateExchange extends ExchangeBase {
                 }
             }));
         });
+    }
+
+    catchError(error, message) {
+        logger.debug(message);
+        if (error.response !== undefined) {
+            logger.debug(error.response);
+        } else {
+            logger.debug(error);
+        }
+
+        return error;
     }
 }
 
