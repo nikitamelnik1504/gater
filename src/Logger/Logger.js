@@ -6,10 +6,17 @@ const formatAxiosResponse = (response) => {
     if ((typeof response) !== "object") {
         return response;
     }
-    if (!response['response']) {
+
+    if (response['request'] !== undefined && response['status'] !== undefined && response['headers'] !== undefined) {
+        delete response['request'];
         return response;
     }
-    delete response['response']['request'];
+
+    if (response['response'] !== undefined && response['response']['request'] !== undefined) {
+        delete response['response']['request'];
+        return response;
+    }
+
     return response;
 };
 
