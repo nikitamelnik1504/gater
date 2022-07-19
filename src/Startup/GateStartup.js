@@ -84,7 +84,10 @@ class GateStartup {
         const max_sell_price = await new Promise((resolve) => {
             logger.notice('Waiting for best price to sell...');
             const timer = setInterval(async () => {
-                const market_orders = await this.gate.getAllMarketOrders(5, true);
+                const market_orders = await this.gate.getAllMarketOrders(5, true).catch((error) => {
+                    return false;
+                });
+
                 logger.info('Market orders received successfully.');
                 logger.debug(market_orders);
                 const market_buy_orders = this.gate.getMarketBuyOrders(market_orders);
@@ -101,10 +104,19 @@ class GateStartup {
         let sell_amount = order.amount - order.fee;
         logger.info(`Calculated possible amount of crypto to sell (including fee) ${sell_amount}.`);
 
-        logger.notice('Sell order place process has been started. Please wait...');
-        const deployed_sell_order = await this.gate.createSellOrder(sell_amount, max_sell_price, true);
-        logger.info('Order placed successfully. Waiting for completion...');
-        logger.debug(deployed_sell_order);
+        const globalObject = this;
+        let deployed_sell_order;
+
+        await (async function deploySellOrder() {
+            logger.notice('Sell order place process has been started. Please wait...');
+            deployed_sell_order = await globalObject.gate.createSellOrder(sell_amount, max_sell_price, true).catch((error) => {
+                logger.warning("Sell order wasn't deployed. Trying again...");
+                return deploySellOrder();
+            });
+
+            logger.info('Order placed successfully. Waiting for completion...');
+            logger.debug(deployed_sell_order);
+        })();
 
         if (deployed_sell_order.status !== 'closed') {
             return await (async function completeSell(order = false, first_time = false) {
