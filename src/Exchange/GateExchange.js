@@ -108,16 +108,18 @@ class GateExchange extends ExchangeBase {
 
     async makeRequest(request, force = false) {
         if (force === true) {
-            const result = await this.makeAsyncRequest(request);
-            logger.debug('Async requests completed.');
-            logger.debug(result);
-            return result;
+            return this.makeAsyncRequest(request).then(result => {
+                logger.debug('Async requests completed.');
+                logger.debug(result);
+                return result.body;
+            });
         }
 
-        const result = await request();
-        logger.debug('Single request completed.');
-        logger.debug(result);
-        return result.then(result => result.body);
+        return request().then(result => {
+            logger.debug('Single request completed.');
+            logger.debug(result);
+            return result.body;
+        });
     }
 
     async makeAsyncRequest(request) {
@@ -127,14 +129,17 @@ class GateExchange extends ExchangeBase {
             requests.push(request());
         }
 
-        return new Promise((resolve) => {
-            Promise.all(requests.map(async (item) => {
+        return new Promise(async (resolve, reject) => {
+            let last_result;
+            await Promise.all(requests.map(async (item) => {
                 const result = await item;
 
                 if (result.response.status === 200 || result.response.status === 201) {
-                    resolve(result.body);
+                    resolve(result);
                 }
+                last_result = result;
             }));
+            reject(last_result);
         });
     }
 
