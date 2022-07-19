@@ -17,7 +17,7 @@ class GateStartup {
 
     async buyNewToken(balance, buy_depth) {
         logger.notice('Buy process has been started.');
-        const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true).catch((error) => {
+        const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true).then(result => result, error => {
             logger.warning("Orders weren't received. Restarting...");
             return this.buyNewToken(balance, buy_depth);
         });
@@ -37,11 +37,11 @@ class GateStartup {
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
-        logger.info(`Calculated available amount to buy: ${buy_amount}.`);
+        logger.info(`Calculated  amount to buy: ${buy_amount}.`);
 
         logger.notice('Buy order place process has been started. Please wait...');
 
-        let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true).catch((error) => {
+        let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true).then(result => result, error => {
             logger.warning("Buy order wasn't deployed. Restarting...");
             return this.buyNewToken(balance, buy_depth);
         });
@@ -54,7 +54,7 @@ class GateStartup {
         const globalObject = this;
 
         await (async function completeBuy() {
-            deployed_buy_order = await globalObject.gate.getOrder(deployed_buy_order.id, true).catch((error) => {
+            deployed_buy_order = await globalObject.gate.getOrder(deployed_buy_order.id, true).then(result => result, error => {
                 logger.warning("Deployed order wasn't loaded. Trying again...");
                 return completeBuy();
             });
@@ -63,7 +63,9 @@ class GateStartup {
             logger.debug(deployed_buy_order);
 
             if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
-                // @todo Implement cancellation of order.
+                // @todo Implement cancellation timeout of order.
+                await globalObject.gate.cancelAllOrders(true);
+
                 return globalObject.buyNewToken(balance, buy_depth);
             }
         })();
@@ -84,9 +86,13 @@ class GateStartup {
         const max_sell_price = await new Promise((resolve) => {
             logger.notice('Waiting for best price to sell...');
             const timer = setInterval(async () => {
-                const market_orders = await this.gate.getAllMarketOrders(5, true).catch((error) => {
+                const market_orders = await this.gate.getAllMarketOrders(5, true).then(result => result, error => {
                     return false;
                 });
+
+                if (market_orders === false) {
+                    return;
+                }
 
                 logger.info('Market orders received successfully.');
                 logger.debug(market_orders);
@@ -109,7 +115,7 @@ class GateStartup {
 
         await (async function deploySellOrder() {
             logger.notice('Sell order place process has been started. Please wait...');
-            deployed_sell_order = await globalObject.gate.createSellOrder(sell_amount, max_sell_price, true).catch((error) => {
+            deployed_sell_order = await globalObject.gate.createSellOrder(sell_amount, max_sell_price, true).then(result => result, error => {
                 logger.warning("Sell order wasn't deployed. Trying again...");
                 return deploySellOrder();
             });

@@ -27,7 +27,7 @@ class GateExchange extends ExchangeBase {
                 logger.debug('Market orders received successfully.');
                 logger.debug(result);
                 return result;
-            }).catch(error => {
+            }, error => {
                 return this.catchError(error, 'Market orders not received.');
             });
         };
@@ -57,7 +57,7 @@ class GateExchange extends ExchangeBase {
                 logger.debug(`Order of ${side} side placed successfully.`);
                 logger.debug(result);
                 return result;
-            }).catch(error => {
+            }, error => {
                 return this.catchError(error, `Order has not placed.`);
             });
         };
@@ -83,7 +83,7 @@ class GateExchange extends ExchangeBase {
                 logger.debug(`Order ${id} received successfully.`);
                 logger.debug(result);
                 return result;
-            }).catch(error => {
+            }, error => {
                 return this.catchError(error, `Order ${id} not received.`);
             });
         };
@@ -98,7 +98,7 @@ class GateExchange extends ExchangeBase {
                     logger.debug('All orders were canceled successfully.');
                     logger.debug(result);
                     return result;
-                }).catch(error => {
+                }, error => {
                     return this.catchError(error, "All orders weren't canceled.")
                 });
         };
@@ -130,16 +130,17 @@ class GateExchange extends ExchangeBase {
         }
 
         return new Promise(async (resolve, reject) => {
-            let last_result;
             await Promise.all(requests.map(async (item) => {
-                const result = await item;
+                await item.then(result => {
+                    logger.debug(result);
 
-                if (result.response.status === 200 || result.response.status === 201) {
-                    resolve(result);
-                }
-                last_result = result;
+                    if (result.response.status === 200 || result.response.status === 201) {
+                        resolve(result);
+                    }
+                });
             }));
-            reject(last_result);
+
+            reject();
         });
     }
 
