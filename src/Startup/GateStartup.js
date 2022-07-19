@@ -135,6 +135,7 @@ class GateStartup {
                         const timer = setInterval(async () => {
                             time_spent += time_delay;
                             if (time_spent > max_waiting_time) {
+                                clearInterval(timer);
                                 resolve(false);
                             }
 
