@@ -19,8 +19,12 @@ class GateStartup {
         logger.notice('Buy process has been started.');
         const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true).then(result => result, error => {
             logger.warning("Orders weren't received. Restarting...");
-            return this.buyNewToken(balance, buy_depth);
+            return false;
         });
+
+        if (start_market_orders === false) {
+            return this.buyNewToken(balance, buy_depth);
+        }
 
         logger.info('Market orders received successfully.');
         logger.debug(start_market_orders);
@@ -43,8 +47,12 @@ class GateStartup {
 
         let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true).then(result => result, error => {
             logger.warning("Buy order wasn't deployed. Restarting...");
-            return this.buyNewToken(balance, buy_depth);
+            return false;
         });
+
+        if (deployed_buy_order === false) {
+            return this.buyNewToken(balance, buy_depth);
+        }
 
         logger.info('Order placed successfully. Waiting for completion...');
         logger.debug(deployed_buy_order);
@@ -56,8 +64,12 @@ class GateStartup {
         await (async function completeBuy() {
             deployed_buy_order = await globalObject.gate.getOrder(deployed_buy_order.id, true).then(result => result, error => {
                 logger.warning("Deployed order wasn't loaded. Trying again...");
-                return completeBuy();
+                return false;
             });
+
+            if (deployed_buy_order === false) {
+                return completeBuy();
+            }
 
             logger.info('Deployed order loaded successfully.');
             logger.debug(deployed_buy_order);
@@ -65,7 +77,6 @@ class GateStartup {
             if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
                 // @todo Implement cancellation timeout of order.
                 await globalObject.gate.cancelAllOrders(true);
-
                 return globalObject.buyNewToken(balance, buy_depth);
             }
         })();

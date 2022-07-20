@@ -133,6 +133,9 @@ class GateExchange extends ExchangeBase {
             await Promise.all(requests.map(async (item) => {
                 await item.then(result => {
                     logger.debug(result);
+                    if (result.response === undefined) {
+                        return;
+                    }
 
                     if (result.response.status === 200 || result.response.status === 201) {
                         resolve(result);
