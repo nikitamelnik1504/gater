@@ -15,10 +15,8 @@ app.listen(port, function () {
     logger.debug(startup_config);
 
     exchange.start(startup_config.exchange, startup_config.currency, startup_config.balance, startup_config.buy_depth).then(() => {
-        logger.on('finish', function (info) {
+        setTimeout(() => {
             process.exit(1);
-        });
-
-        logger.end();
+        }, 5000);
     });
 })
