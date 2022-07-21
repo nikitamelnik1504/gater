@@ -4,7 +4,7 @@ const config = require('../../config.json');
 const {Order} = require("gate-api");
 const logger = require('../Logger/Logger.js');
 
-class GateExchange extends ExchangeBase {
+class GateService extends ExchangeBase {
 
     initializeClient(config) {
         const client = new GateApi.ApiClient();
@@ -174,4 +174,4 @@ class GateExchange extends ExchangeBase {
     }
 }
 
-module.exports = GateExchange;
+module.exports = GateService;

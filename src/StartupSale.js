@@ -1,4 +1,4 @@
-const GateStartup = require('./Startup/GateStartup.js');
+const GateJob = require('./Job/GateJob.js');
 const logger = require('./Logger/Logger.js');
 
 class StartupSale {
@@ -9,7 +9,7 @@ class StartupSale {
 
         switch (exchange) {
             case 'Gate':
-                return (new GateStartup(currency)).run(balance, buy_depth);
+                return (new GateJob(currency)).run(balance, buy_depth);
             case 'Huobi':
             case 'Kucoin':
                 break;

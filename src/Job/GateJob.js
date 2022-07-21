@@ -1,12 +1,12 @@
-const GateExchange = require('../Exchange/GateExchange.js');
+const GateService = require('../Service/GateService.js');
 const logger = require('../Logger/Logger.js');
 
-class GateStartup {
+class GateJob {
 
     gate;
 
     constructor(currency) {
-        this.gate = new GateExchange(currency);
+        this.gate = new GateService(currency);
         logger.info(`Starting startup work for ${currency} pair.`);
     }
 
@@ -253,4 +253,4 @@ class GateStartup {
 
 }
 
-module.exports = GateStartup;
+module.exports = GateJob;
