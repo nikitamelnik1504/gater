@@ -137,14 +137,21 @@ class GateStartup {
             logger.notice('Sell order place process has been started. Please wait...');
             deployed_sell_order = await globalObject.gate.createSellOrder(sell_amount, max_sell_price, true).then(result => result, error => {
                 logger.warning("Sell order wasn't deployed. Trying again...");
-                return deploySellOrder();
+                return false;
             });
+
+            if (deployed_sell_order === false) {
+                // @todo Restart price process.
+                return deploySellOrder();
+            }
 
             logger.info('Order placed successfully. Waiting for completion...');
             logger.debug(deployed_sell_order);
         })();
 
         if (deployed_sell_order.status !== 'closed') {
+            // @todo Check for current completion percentage.
+
             return await (async function completeSell(order = false, first_time = false) {
                 let time_spent = 0;
                 const globalObject = this;
@@ -198,14 +205,15 @@ class GateStartup {
                     logger.info('Order placed successfully. Waiting for completion...');
                     logger.debug(new_order);
 
-                    return completeSell(new_order, false);
+                    return new_order;
                 };
 
                 if (first_time === true) {
                     const is_order_completed = await getCompletion(order.id, 1000, 4000);
                     if (is_order_completed === false) {
                         logger.warning('Order was not completed. Wait for new try...');
-                        return resellOrder();
+                        const new_order = await resellOrder();
+                        return completeSell(new_order, false);
                     }
                 }
 
@@ -213,7 +221,8 @@ class GateStartup {
                     const is_order_completed = await getCompletion(order.id, 1000, 2000);
                     if (is_order_completed === false) {
                         logger.warning('Order was not completed. Wait for new try...');
-                        return resellOrder();
+                        const new_order = await resellOrder();
+                        return completeSell(new_order, false);
                     }
                 }
             })(deployed_sell_order, true);
