@@ -37,7 +37,7 @@ class GateStartup {
         }
 
         let buy_orders = this.gate.getMarketSellOrders(start_market_orders);
-        let buy_price = buy_orders[buy_depth][0];
+        let buy_price = parseFloat(buy_orders[buy_depth][0]);
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
@@ -59,10 +59,21 @@ class GateStartup {
 
         logger.notice('Loading deployed buy order...');
 
-        const completion_result = await this.completeBuy(deployed_buy_order);
+        deployed_buy_order = await this.completeBuy(deployed_buy_order, 1000);
 
-        if (completion_result === false) {
-            // @todo Check for new balance.
+        if (deployed_buy_order.status === 'cancelled') {
+            logger.debug(deployed_buy_order);
+
+            // Check if order was filled partially.
+            if (deployed_buy_order.amount !== deployed_buy_order.left) {
+                const already_filled = deployed_buy_order.amount - deployed_buy_order.left;
+                const completed_balance = already_filled * deployed_buy_order.price;
+                if (completed_balance > 1) {
+                    deployed_buy_order.amount = already_filled;
+                    return deployed_buy_order;
+                }
+            }
+
             return this.startBuy(balance, buy_depth);
         }
 
@@ -181,14 +192,20 @@ class GateStartup {
         return true;
     }
 
-    async completeBuy(order) {
-        const result = await this.gate.getOrder(order.id, true).then(result => result, error => {
-            logger.warning("Deployed order wasn't loaded. Trying again...");
-            return false;
+    async completeBuy(order, timeout) {
+        const result = await new Promise((resolve) => {
+            setTimeout(async () => {
+                await this.gate.getOrder(order.id, true).then(result => {
+                    resolve(result);
+                }, error => {
+                    logger.warning("Deployed order wasn't loaded. Trying again...");
+                    resolve(false);
+                });
+            }, timeout);
         });
 
         if (result === false) {
-            return this.completeBuy(order);
+            return this.completeBuy(order, timeout);
         }
 
         logger.info('Deployed order loaded successfully.');
@@ -199,8 +216,7 @@ class GateStartup {
 
             logger.warning('Not completed order - trying again...');
             // @todo Implement cancellation timeout of order.
-            await this.gate.cancelAllOrders(true);
-            return false;
+            return this.gate.cancelOrder(result.id, true);
         }
 
         return result;

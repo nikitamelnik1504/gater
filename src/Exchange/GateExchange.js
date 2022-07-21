@@ -99,7 +99,22 @@ class GateExchange extends ExchangeBase {
                     logger.debug(result);
                     return result;
                 }, error => {
-                    return this.catchError(error, "All orders weren't canceled.")
+                    return this.catchError(error, "All orders weren't canceled.");
+                });
+        };
+
+        return this.makeRequest(request, force);
+    }
+
+    async cancelOrder(id, force = false) {
+        const request = async () => {
+            return this.spotApi.cancelOrder(id, this.currencyPair, {account: 'spot'})
+                .then(result => {
+                    logger.debug(`Order ${id} was canceled successfully.`);
+                    logger.debug(result);
+                    return result;
+                }, error => {
+                    return this.catchError(error, `Order ${id} wasn't canceled.`);
                 });
         };
 
