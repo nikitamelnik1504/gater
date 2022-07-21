@@ -1,12 +1,15 @@
 const GateService = require('../Service/GateService.js');
+const Worker = require('../Worker/GateWorker.js');
 const logger = require('../Logger/Logger.js');
 
 class GateJob {
 
     gate;
+    worker;
 
     constructor(currency) {
         this.gate = new GateService(currency);
+        this.worker = new Worker(currency);
         logger.info(`Starting startup work for ${currency} pair.`);
     }
 
@@ -16,69 +19,20 @@ class GateJob {
     }
 
     async startBuy(balance, buy_depth) {
-        logger.notice('Buy process has been started.');
-        const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true).then(result => result, error => {
-            logger.warning("Orders weren't loaded. Restarting...");
-            return false;
-        });
+        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_depth);
+        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, 1000);
 
-        if (start_market_orders === false) {
+        if (completed_buy_order.status === 'cancelled') {
             return this.startBuy(balance, buy_depth);
         }
 
-        logger.info('Loaded market orders.');
-        logger.debug(start_market_orders);
-
-        const start_market_buy_orders = this.gate.getMarketBuyOrders(start_market_orders);
-
-        if (start_market_buy_orders.length === 0) {
-            logger.notice(`Startup didn't start yet!`);
-            return this.startBuy(balance, buy_depth);
-        }
-
-        let buy_orders = this.gate.getMarketSellOrders(start_market_orders);
-        let buy_price = parseFloat(buy_orders[buy_depth][0]);
-        logger.info(`Buy price selected ${buy_price}.`);
-
-        let buy_amount = this.gate.getAvailableAmountToBuy(balance, buy_price);
-        logger.info(`Calculated amount to buy: ${buy_amount}.`);
-
-        logger.notice('Buy order place process has been started. Please wait...');
-
-        let deployed_buy_order = await this.gate.createBuyOrder(buy_amount, buy_price, true).then(result => result, error => {
-            logger.warning("Buy order wasn't deployed. Restarting...");
-            return false;
-        });
-
-        if (deployed_buy_order === false) {
-            return this.startBuy(balance, buy_depth);
-        }
-
-        logger.info('Order placed successfully. Waiting for completion...');
-        logger.debug(deployed_buy_order);
-
-        logger.notice('Loading deployed buy order...');
-
-        deployed_buy_order = await this.completeBuy(deployed_buy_order, 1000);
-
-        if (deployed_buy_order.status === 'cancelled') {
-            logger.debug(deployed_buy_order);
-
-            // Check if order was filled partially.
-            if (deployed_buy_order.amount !== deployed_buy_order.left) {
-                const already_filled = deployed_buy_order.amount - deployed_buy_order.left;
-                const completed_balance = already_filled * deployed_buy_order.price;
-                if (completed_balance > 1) {
-                    deployed_buy_order.amount = already_filled;
-                    return deployed_buy_order;
-                }
-            }
-
-            return this.startBuy(balance, buy_depth);
+        if (completed_buy_order.status === 'modified') {
+            // @todo Might be multi-async closure call.
+            return completed_buy_order;
         }
 
         logger.info('Congrats! Buy order completed.');
-        return deployed_buy_order;
+        return completed_buy_order;
     }
 
     async startSell(order) {
@@ -190,36 +144,6 @@ class GateJob {
         logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');
 
         return true;
-    }
-
-    async completeBuy(order, timeout) {
-        const result = await new Promise((resolve) => {
-            setTimeout(async () => {
-                await this.gate.getOrder(order.id, true).then(result => {
-                    resolve(result);
-                }, error => {
-                    logger.warning("Deployed order wasn't loaded. Trying again...");
-                    resolve(false);
-                });
-            }, timeout);
-        });
-
-        if (result === false) {
-            return this.completeBuy(order, timeout);
-        }
-
-        logger.info('Deployed order loaded successfully.');
-        logger.debug(result);
-
-        if (result.status !== 'closed') {
-            // @todo !!!IMPORTANT. Check for percent of completed order.
-
-            logger.warning('Not completed order - trying again...');
-            // @todo Implement cancellation timeout of order.
-            return this.gate.cancelOrder(result.id, true);
-        }
-
-        return result;
     }
 
     calculatePercentOf(numA, numB) {
