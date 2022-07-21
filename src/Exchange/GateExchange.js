@@ -93,7 +93,7 @@ class GateExchange extends ExchangeBase {
 
     async cancelAllOrders(force = false) {
         const request = async () => {
-            return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot', side: 'sell'})
+            return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot'})
                 .then(result => {
                     logger.debug('All orders were canceled successfully.');
                     logger.debug(result);

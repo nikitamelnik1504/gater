@@ -11,11 +11,11 @@ class GateStartup {
     }
 
     async run(balance, buy_depth) {
-        const completed_buy_order = await this.buyNewToken(balance, buy_depth);
-        return this.sellNewToken(completed_buy_order);
+        const completed_buy_order = await this.startBuy(balance, buy_depth);
+        return this.startSell(completed_buy_order);
     }
 
-    async buyNewToken(balance, buy_depth) {
+    async startBuy(balance, buy_depth) {
         logger.notice('Buy process has been started.');
         const start_market_orders = await this.gate.getAllMarketOrders(buy_depth, true).then(result => result, error => {
             logger.warning("Orders weren't loaded. Restarting...");
@@ -23,7 +23,7 @@ class GateStartup {
         });
 
         if (start_market_orders === false) {
-            return this.buyNewToken(balance, buy_depth);
+            return this.startBuy(balance, buy_depth);
         }
 
         logger.info('Loaded market orders.');
@@ -33,7 +33,7 @@ class GateStartup {
 
         if (start_market_buy_orders.length === 0) {
             logger.notice(`Startup didn't start yet!`);
-            return this.buyNewToken(balance, buy_depth);
+            return this.startBuy(balance, buy_depth);
         }
 
         let buy_orders = this.gate.getMarketSellOrders(start_market_orders);
@@ -51,7 +51,7 @@ class GateStartup {
         });
 
         if (deployed_buy_order === false) {
-            return this.buyNewToken(balance, buy_depth);
+            return this.startBuy(balance, buy_depth);
         }
 
         logger.info('Order placed successfully. Waiting for completion...');
@@ -59,72 +59,21 @@ class GateStartup {
 
         logger.notice('Loading deployed buy order...');
 
-        const globalObject = this;
-
-        const completion_result = await (async function completeBuy() {
-            deployed_buy_order = await globalObject.gate.getOrder(deployed_buy_order.id, true).then(result => result, error => {
-                logger.warning("Deployed order wasn't loaded. Trying again...");
-                return false;
-            });
-
-            if (deployed_buy_order === false) {
-                return completeBuy();
-            }
-
-            logger.info('Deployed order loaded successfully.');
-            logger.debug(deployed_buy_order);
-
-            if (deployed_buy_order === undefined || deployed_buy_order.status !== 'closed') {
-                // @todo !!!IMPORTANT. Check for percent of completed order.
-
-                logger.warning('Not completed order - trying again...');
-                // @todo Implement cancellation timeout of order.
-                await globalObject.gate.cancelAllOrders(true);
-                return false;
-            }
-
-            return true;
-        })();
+        const completion_result = await this.completeBuy(deployed_buy_order);
 
         if (completion_result === false) {
-            return this.buyNewToken(balance, buy_depth);
+            // @todo Check for new balance.
+            return this.startBuy(balance, buy_depth);
         }
 
         logger.info('Congrats! Buy order completed.');
         return deployed_buy_order;
     }
 
-    async sellNewToken(order) {
+    async startSell(order) {
         logger.notice('Sell process has been started.');
-        logger.debug(order);
-        const base_price = order.price;
 
-        function isWhatPercentOf(numA, numB) {
-            return Math.floor((numA / numB) * 100);
-        }
-
-        const max_sell_price = await new Promise((resolve) => {
-            logger.notice('Waiting for best price to sell...');
-            const timer = setInterval(async () => {
-                const market_orders = await this.gate.getAllMarketOrders(5, true).then(result => result, error => {
-                    return false;
-                });
-
-                if (market_orders === false) {
-                    return;
-                }
-
-                logger.info('Market orders received successfully.');
-                logger.debug(market_orders);
-                const market_buy_orders = this.gate.getMarketBuyOrders(market_orders);
-
-                if (isWhatPercentOf(market_buy_orders[1][0] - base_price, base_price) < 2) {
-                    clearInterval(timer);
-                    logger.info(`The best sell price detected: ${market_buy_orders[1][0]}.`);
-                    resolve(market_buy_orders[1][0]);
-                }
-            }, 1000);
-        });
+        const max_sell_price = await this.getMaxSellPrice(order.price, 2, 1000);
         logger.debug(max_sell_price);
 
         let sell_amount = order.amount - order.fee;
@@ -152,9 +101,9 @@ class GateStartup {
         if (deployed_sell_order.status !== 'closed') {
             // @todo Check for current completion percentage.
 
+            const globalObject = this;
             return await (async function completeSell(order = false, first_time = false) {
                 let time_spent = 0;
-                const globalObject = this;
 
                 const getCompletion = async (order_id, time_delay, max_waiting_time) => {
                     return new Promise((resolve) => {
@@ -231,6 +180,61 @@ class GateStartup {
 
         return true;
     }
+
+    async completeBuy(order) {
+        const result = await this.gate.getOrder(order.id, true).then(result => result, error => {
+            logger.warning("Deployed order wasn't loaded. Trying again...");
+            return false;
+        });
+
+        if (result === false) {
+            return this.completeBuy(order);
+        }
+
+        logger.info('Deployed order loaded successfully.');
+        logger.debug(result);
+
+        if (result.status !== 'closed') {
+            // @todo !!!IMPORTANT. Check for percent of completed order.
+
+            logger.warning('Not completed order - trying again...');
+            // @todo Implement cancellation timeout of order.
+            await this.gate.cancelAllOrders(true);
+            return false;
+        }
+
+        return result;
+    }
+
+    calculatePercentOf(numA, numB) {
+        return Math.floor((numA / numB) * 100);
+    }
+
+    async getMaxSellPrice(buy_price, min_price_gain, interval) {
+        return new Promise((resolve) => {
+            logger.notice('Waiting for best price to sell...');
+            const timer = setInterval(async () => {
+                const market_orders = await this.gate.getAllMarketOrders(5, true).then(result => result, error => {
+                    return false;
+                });
+
+                if (market_orders === false) {
+                    return;
+                }
+
+                logger.info('Market orders received successfully.');
+                logger.debug(market_orders);
+                const market_buy_orders = this.gate.getMarketBuyOrders(market_orders);
+
+                if (this.calculatePercentOf(market_buy_orders[1][0] - buy_price, buy_price) < min_price_gain) {
+                    clearInterval(timer);
+                    logger.info(`The best sell price detected: ${market_buy_orders[1][0]}.`);
+                    resolve(market_buy_orders[1][0]);
+                }
+            }, interval);
+        });
+    }
+
 }
 
 module.exports = GateStartup;
