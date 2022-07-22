@@ -57,10 +57,12 @@ class GateWorker {
     async completeBuyOrder(order, validation_delay) {
         logger.notice('Loading deployed buy order...');
         const result = await new Promise((resolve) => {
-            setTimeout(async () => {
+            const timer = setTimeout(async () => {
                 await this.gateService.getOrder(order.id, true).then(result => {
+                    clearTimeout(timer);
                     resolve(result);
                 }, error => {
+                    clearTimeout(timer);
                     logger.warning("Deployed order wasn't loaded. Trying again...");
                     resolve(false);
                 });
@@ -75,7 +77,6 @@ class GateWorker {
         logger.debug(result);
 
         if (result.status !== 'closed') {
-            // @todo !!!IMPORTANT. Check for percent of completed order.
             return this.cancelBuyOrder(result);
         }
 
@@ -84,8 +85,13 @@ class GateWorker {
 
     async cancelBuyOrder(order) {
         const canceled_order = await this.gateService.cancelOrder(order.id, true).then(result => result, error => {
-            this.cancelBuyOrder(order);
+            return false;
         });
+
+        if (canceled_order === false) {
+            return this.cancelBuyOrder(order);
+        }
+
         logger.warning('Canceled buy order cause not full-filled. Getting filled part...');
         logger.debug(canceled_order);
 
@@ -103,6 +109,119 @@ class GateWorker {
 
         logger.info('Canceled empty order.');
         return canceled_order;
+    }
+
+    async deploySellOrder(order) {
+        logger.notice('Sell process has been started.');
+
+        const max_sell_price = await this.getMaxSellPrice(order.price, 2, 1000);
+        logger.debug(max_sell_price);
+
+        let sell_amount = order.amount - order.fee;
+        logger.info(`Calculated possible amount of crypto to sell (including fee) ${sell_amount}.`);
+
+        logger.notice('Sell order place process has been started. Please wait...');
+        const deployed_sell_order = await this.gateService.createSellOrder(sell_amount, max_sell_price, true).then(result => result, error => {
+            logger.warning("Sell order wasn't deployed. Trying again...");
+            return false;
+        });
+
+        if (deployed_sell_order === false) {
+            // @todo Update timeout for max sell price.
+            return this.deploySellOrder(order);
+        }
+
+        logger.info('Order placed successfully. Waiting for completion...');
+        logger.debug(deployed_sell_order);
+
+        return deployed_sell_order;
+    }
+
+    async completeSellOrder(order, validation_delay) {
+        // @todo Check for current completion percentage.
+        logger.notice('Loading deployed sell order...');
+
+        const result = await new Promise((resolve) => {
+            const timer = setTimeout(async () => {
+                await this.gateService.getOrder(order.id, true).then(result => {
+                    clearTimeout(timer);
+                    resolve(result);
+                }, error => {
+                    clearTimeout(timer);
+                    logger.warning("Deployed order wasn't loaded. Trying again...");
+                    resolve(false);
+                });
+            }, validation_delay);
+        });
+
+        if (result === false) {
+            return this.completeSellOrder(order, validation_delay);
+        }
+
+        logger.info('Deployed order loaded successfully.');
+        logger.debug(result);
+
+        if (result.status !== 'closed') {
+            return this.cancelSellOrder(order);
+        }
+
+        return result;
+    }
+
+    async cancelSellOrder(order) {
+        const canceled_order = await this.gateService.cancelOrder(order.id, true).then(result => result, error => {
+            return false;
+        });
+
+        if (canceled_order === false) {
+            return this.cancelSellOrder(order);
+        }
+
+        logger.warning('Canceled sell order cause not full-filled. Getting filled part...');
+        logger.debug(canceled_order);
+
+        // @todo Check if order was filled partially.
+        if (canceled_order.amount !== canceled_order.left) {
+            const already_filled = canceled_order.amount - canceled_order.left;
+            const completed_balance = already_filled * canceled_order.price;
+            if (completed_balance > 1) {
+                logger.info('Modified canceled order to sell filled amount.');
+                canceled_order.status = 'modified';
+                canceled_order.amount = already_filled;
+                return canceled_order;
+            }
+        }
+
+        return canceled_order;
+    }
+
+    async getMaxSellPrice(buy_price, min_price_gain, interval) {
+        return new Promise((resolve) => {
+            logger.notice('Waiting for best price to sell...');
+            const timer = setInterval(async () => {
+                const market_orders = await this.gateService.getAllMarketOrders(5, true).then(result => result, error => {
+                    return false;
+                });
+
+                if (market_orders === false) {
+                    return;
+                }
+
+                logger.info('Market orders received successfully.');
+                logger.debug(market_orders);
+                const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
+
+                if (this.calculatePercentOf(market_buy_orders[1][0] - buy_price, buy_price) < min_price_gain) {
+                    clearInterval(timer);
+                    logger.info(`The best sell price detected: ${market_buy_orders[1][0]}.`);
+                    resolve(market_buy_orders[1][0]);
+                }
+            }, interval);
+        });
+    }
+
+    calculatePercentOf(numA, numB) {
+        return Math.floor((numA / numB) * 100);
     }
 
 }
