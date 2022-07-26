@@ -11,8 +11,8 @@ class GateJob {
         logger.info(`Starting startup work for ${currency} pair.`);
     }
 
-    async run(balance, buy_depth) {
-        const completed_buy_order = await this.startBuy(balance, buy_depth);
+    async run(balance) {
+        const completed_buy_order = await this.startBuy(balance, 0);
         return this.startSell(completed_buy_order);
     }
 

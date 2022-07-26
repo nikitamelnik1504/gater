@@ -211,10 +211,10 @@ class GateWorker {
                 logger.debug(market_orders);
                 const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
 
-                if (this.calculatePercentOf(market_buy_orders[1][0] - buy_price, buy_price) < min_price_gain) {
+                if (this.calculatePercentOf(market_buy_orders[0][0] - buy_price, buy_price) < min_price_gain) {
                     clearInterval(timer);
-                    logger.info(`The best sell price detected: ${market_buy_orders[1][0]}.`);
-                    resolve(market_buy_orders[1][0]);
+                    logger.info(`The best sell price detected: ${market_buy_orders[0][0]}.`);
+                    resolve(market_buy_orders[0][0]);
                 }
             }, interval);
         });
