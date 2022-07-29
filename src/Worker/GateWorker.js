@@ -11,7 +11,7 @@ class GateWorker {
 
     async deployBuyOrder(balance, buy_depth) {
         logger.notice('Buy process has been started.');
-        const start_market_orders = await this.gateService.getAllMarketOrders(buy_depth, true).then(result => result, error => {
+        const start_market_orders = await this.gateService.getAllMarketOrders(buy_depth).then(result => result, error => {
             logger.warning("Orders weren't loaded. Restarting...");
             return false;
         });
