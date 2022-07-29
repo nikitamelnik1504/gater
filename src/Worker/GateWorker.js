@@ -57,6 +57,7 @@ class GateWorker {
     async completeBuyOrder(order, validation_delay) {
         logger.notice('Loading deployed buy order...');
         const result = await new Promise((resolve) => {
+            // @todo Refactor to setInterval to check each second.
             const timer = setTimeout(async () => {
                 await this.gateService.getOrder(order.id, true).then(result => {
                     clearTimeout(timer);
