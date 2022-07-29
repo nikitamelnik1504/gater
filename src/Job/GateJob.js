@@ -48,7 +48,7 @@ class GateJob {
             return true;
         }
 
-        const completed_sell_order = await this.worker.completeSellOrder(order, 1000);
+        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, 5000);
 
         if (completed_sell_order.status === 'cancelled') {
             return this.startSell(order);
