@@ -11,9 +11,9 @@ class GateJob {
         logger.info(`Starting startup work for ${currency} pair.`);
     }
 
-    async run(balance) {
+    async run(balance) { // @todo Implement opts for buy and sell process.
         const completed_buy_order = await this.startBuy(balance, 0);
-        return this.startSell(completed_buy_order);
+        return this.startSell(completed_buy_order, false, 1.03);
     }
 
     async startBuy(balance, buy_depth) {
@@ -40,8 +40,8 @@ class GateJob {
         return completed_buy_order;
     }
 
-    async startSell(order) {
-        const deployed_sell_order = await this.worker.deploySellOrder(order);
+    async startSell(order, automatic = false, gain = 1.00, canceled = false) {
+        const deployed_sell_order = await this.worker.deploySellOrder(order, automatic, gain, canceled);
 
         if (deployed_sell_order.status === 'closed') {
             logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');
@@ -51,15 +51,16 @@ class GateJob {
         const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, 5000);
 
         if (completed_sell_order.status === 'cancelled') {
-            return this.startSell(order);
+            // @todo Implement low price variant.
+            return this.startSell(order, false, 1, true);
         }
 
         if (completed_sell_order.status === 'modified') {
             // @todo Might be multi-async closure call.
-            logger.info('Congrats! Buy order completed.');
+            logger.info('Congrats! Sell order partially completed.');
 
-            // @todo IMPORTANT! Fix price from newly generated price order.
-            return this.startSell(completed_sell_order);
+            // We are using canceled to sell for current market price.
+            return this.startSell(completed_sell_order, false, 1, true);
         }
 
         logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');

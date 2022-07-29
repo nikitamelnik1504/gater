@@ -111,13 +111,25 @@ class GateWorker {
         return canceled_order;
     }
 
-    async deploySellOrder(order) {
+    async deploySellOrder(order, automatic = false, gain = 1.00, canceled = false) { // @todo Implement opts = {} argument for different sell ways.
         logger.notice('Sell process has been started.');
 
-        const max_sell_price = await this.getMaxSellPrice(order.price, 2, 1000);
+        if (canceled === true) {
+            const market_orders = await this.gateService.getAllMarketOrders(5, true); // @todo Validate 502 error.
+            const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
+            order.price = market_buy_orders[0][0];
+        }
+
+        let max_sell_price;
+        if (automatic === true) {
+            max_sell_price = await this.getMaxSellPrice(order.price, 1, 2000);
+        } else {
+            max_sell_price = order.price * gain;
+        }
+
         logger.debug(max_sell_price);
 
-        let sell_amount = order.amount - order.fee;
+        let sell_amount = order.amount - order.fee; // @todo Fee could be lowest on canceled.
         logger.info(`Calculated possible amount of crypto to sell (including fee) ${sell_amount}.`);
 
         logger.notice('Sell order place process has been started. Please wait...');
@@ -128,7 +140,7 @@ class GateWorker {
 
         if (deployed_sell_order === false) {
             // @todo Update timeout for max sell price.
-            return this.deploySellOrder(order);
+            return this.deploySellOrder(order, automatic, gain, canceled);
         }
 
         logger.info('Order placed successfully. Waiting for completion...');
@@ -180,7 +192,7 @@ class GateWorker {
         logger.warning('Canceled sell order cause not full-filled. Getting filled part...');
         logger.debug(canceled_order);
 
-        // @todo Check if order was filled partially.
+        // Check if order was filled partially.
         if (canceled_order.amount !== canceled_order.left) {
             const already_filled = canceled_order.amount - canceled_order.left;
             const completed_balance = already_filled * canceled_order.price;
