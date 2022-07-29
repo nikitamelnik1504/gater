@@ -1,4 +1,3 @@
-const GateService = require('../Service/GateService.js');
 const Worker = require('../Worker/GateWorker.js');
 const logger = require('../Logger/Logger.js');
 
