@@ -20,6 +20,10 @@ class GateWorker {
             return this.deployBuyOrder(balance, buy_depth);
         }
 
+        if (start_market_orders === undefined || start_market_orders.bids === undefined || start_market_orders.asks === undefined) {
+            return this.deployBuyOrder(balance, buy_depth);
+        }
+
         logger.info('Loaded market orders.');
         logger.debug(start_market_orders);
 
