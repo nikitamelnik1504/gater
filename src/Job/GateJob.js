@@ -52,7 +52,7 @@ class GateJob {
             return true;
         }
 
-        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, 5000);
+        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, 1500);
 
         if (completed_sell_order.status === 'cancelled') {
             // @todo Implement low price variant.
