@@ -78,27 +78,27 @@ class GateWorker {
     async completeBuyOrder(order, validation_delay) {
         logger.notice('Loading deployed buy order...');
         const result = await new Promise((resolve) => {
-            // @todo Refactor to setInterval to check each second.
-            const timer = setTimeout(async () => {
-                await this.gateService.getOrder(order.id, true).then(result => {
-                    clearTimeout(timer);
-                    resolve(result);
+            let time_spent = 0;
+            const timer = setInterval(() => {
+                this.gateService.getOrder(order.id, true).then(result => {
+                    if (result.status === 'closed' || time_spent >= validation_delay) {
+                        clearInterval(timer);
+                        resolve(result);
+                    }
                 }, error => {
-                    clearTimeout(timer);
-                    logger.warning("Deployed order wasn't loaded. Trying again...");
-                    resolve(false);
+                    logger.warning("Deployed buy order wasn't loaded. Trying again...");
+                    if (time_spent >= validation_delay) {
+                        time_spent -= 500; // Adds additional 500ms to reload order. 502 Error case.
+                    }
                 });
-            }, validation_delay);
+                time_spent += 500;
+            }, 500);
         });
 
-        if (result === false) {
-            return this.completeBuyOrder(order, validation_delay);
-        }
-
-        logger.info('Deployed order loaded successfully.');
         logger.debug(result);
 
         if (result.status !== 'closed') {
+            logger.warning('Buy order was not completed. Cancellation process has been started...');
             return this.cancelBuyOrder(result);
         }
 
@@ -114,7 +114,7 @@ class GateWorker {
             return this.cancelBuyOrder(order);
         }
 
-        logger.warning('Canceled buy order cause not full-filled. Getting filled part...');
+        logger.notice('Canceled buy order cause not full-filled. Getting filled part...');
         logger.debug(canceled_order);
 
         // Check if order was filled partially.
