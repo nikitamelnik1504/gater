@@ -47,7 +47,7 @@ class GateWorker {
             return false;
         });
 
-        if (market_orders === false) { // @todo Catch 502 error in single request method.
+        if (market_orders === false || market_orders.bids === undefined || market_orders.asks === undefined) { // @todo Catch 502 error in single request method.
             return this.deployBuyOrder(balance, buy_depth);
         }
 
