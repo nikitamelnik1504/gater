@@ -11,8 +11,13 @@ class GateJob {
     }
 
     async run(balance) { // @todo Implement opts for buy and sell process.
+        await this.waitForSaleStart();
         const completed_buy_order = await this.startBuy(balance, 0);
-        return this.startSell(completed_buy_order, false, 1.03);
+        return this.startSell(completed_buy_order, false, 1.01);
+    }
+
+    async waitForSaleStart() {
+        return this.worker.getSaleStart();
     }
 
     async startBuy(balance, buy_depth) {

@@ -9,33 +9,50 @@ class GateWorker {
         this.gateService = new GateService(currency);
     }
 
-    async deployBuyOrder(balance, buy_depth) {
-        logger.notice('Buy process has been started.');
-        const start_market_orders = await this.gateService.getAllMarketOrders(buy_depth).then(result => result, error => {
+    async getSaleStart() {
+        const start_market_orders = await this.gateService.getAllMarketOrders(1).then(result => result, error => {
             logger.warning("Orders weren't loaded. Restarting...");
             return false;
         });
 
         if (start_market_orders === false) {
-            return this.deployBuyOrder(balance, buy_depth);
+            return this.getSaleStart();
         }
 
         if (start_market_orders === undefined || start_market_orders.bids === undefined || start_market_orders.asks === undefined) {
-            return this.deployBuyOrder(balance, buy_depth);
+            return this.getSaleStart();
         }
-
-        logger.info('Loaded market orders.');
-        logger.debug(start_market_orders);
 
         const start_market_buy_orders = this.gateService.getMarketBuyOrders(start_market_orders);
 
         if (start_market_buy_orders.length === 0) {
-            logger.notice(`Startup didn't start yet!`);
+            logger.notice(`Startup project didn't start yet!`);
+            return this.getSaleStart();
+        }
+
+        logger.info('Startup project has been started!');
+        logger.info('Waiting for timeout...');
+
+        // Delay before first buy action.
+        await (new Promise((resolve) => {
+            setTimeout(() => {
+                resolve();
+            }, 9000);
+        }));
+    }
+
+    async deployBuyOrder(balance, buy_depth) {
+        logger.notice('Buy process has been started.');
+        const market_orders = await this.gateService.getAllMarketOrders(buy_depth).then(result => result, error => {
+            return false;
+        });
+
+        if (market_orders === false) { // @todo Catch 502 error in single request method.
             return this.deployBuyOrder(balance, buy_depth);
         }
 
-        let buy_orders = this.gateService.getMarketSellOrders(start_market_orders);
-        let buy_price = parseFloat(buy_orders[buy_depth][0]);
+        let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
+        let buy_price = parseFloat(buy_orders[buy_depth][0]) * 1.005; // @todo Temporary math please be careful.
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gateService.getAvailableAmountToBuy(balance, buy_price);
