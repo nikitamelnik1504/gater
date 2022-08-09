@@ -147,6 +147,7 @@ class GateWorker {
             max_sell_price = await this.getMaxSellPrice(order.price, 1, 2000);
         } else {
             max_sell_price = (order.price * gain).toFixed(14);
+            logger.info(`New sell price calculated ${max_sell_price}`);
         }
 
         logger.debug(max_sell_price);
@@ -226,6 +227,7 @@ class GateWorker {
             }
         }
 
+        logger.info('Canceled empty sell order.');
         return canceled_order;
     }
 
