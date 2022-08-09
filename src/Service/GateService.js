@@ -74,7 +74,7 @@ class GateService extends ExchangeBase {
     }
 
     getAvailableAmountToBuy(balance, price) {
-        return (balance / price).toFixed(5);
+        return (balance / price).toFixed(14);
     }
 
     async getOrder(id, force = false) {

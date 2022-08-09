@@ -52,7 +52,7 @@ class GateWorker {
         }
 
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
-        let buy_price = parseFloat(buy_orders[buy_depth][0]) * 1.005; // @todo Temporary math please be careful.
+        let buy_price = (parseFloat(buy_orders[buy_depth][0]) * 1.003).toFixed(14); // @todo Temporary math please be careful.
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gateService.getAvailableAmountToBuy(balance, buy_price);
@@ -106,7 +106,7 @@ class GateWorker {
     }
 
     async cancelBuyOrder(order) {
-        const canceled_order = await this.gateService.cancelOrder(order.id, true).then(result => result, error => {
+        const canceled_order = await this.gateService.cancelOrder(order.id, true).then(result => result, error => { // @todo !IMPORTANT Verify order cancellation.
             return false;
         });
 
@@ -146,7 +146,7 @@ class GateWorker {
         if (automatic === true) {
             max_sell_price = await this.getMaxSellPrice(order.price, 1, 2000);
         } else {
-            max_sell_price = order.price * gain;
+            max_sell_price = (order.price * gain).toFixed(14);
         }
 
         logger.debug(max_sell_price);
