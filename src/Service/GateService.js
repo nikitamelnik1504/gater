@@ -1,6 +1,6 @@
 const ExchangeBase = require('../Base/ExchangeBase.js');
 const GateApi = require('gate-api');
-const config = require('../../config.json');
+const config = require('../../credentials.json');
 const {Order} = require("gate-api");
 const logger = require('../Logger/Logger.js');
 
@@ -8,7 +8,7 @@ class GateService extends ExchangeBase {
 
     initializeClient(config) {
         const client = new GateApi.ApiClient();
-        client.setApiKeySecret(config.apiKey, config.secretKey);
+        client.setApiKeySecret(config.gate.apiKey, config.gate.secretKey);
         return client;
     }
 

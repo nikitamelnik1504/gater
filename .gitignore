@@ -1,5 +1,6 @@
 .idea
 node_modules
+credentials.json
 config.json
 *.log
 startup.json
