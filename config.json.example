@@ -4,11 +4,11 @@
     "buy": {
       "start": {
         "depth_from_bids": 0,
-        "completion_timeout": 1500
+        "completion_timeout": 1500,
+        "gain": 1.003
       }
     },
     "sell": {
-
     }
   }
 }

@@ -41,18 +41,18 @@ class GateWorker {
         }));
     }
 
-    async deployBuyOrder(balance, buy_depth) {
+    async deployBuyOrder(balance, buy_depth, gain) {
         logger.notice('Buy process has been started.');
         const market_orders = await this.gateService.getAllMarketOrders(buy_depth).then(result => result, error => {
             return false;
         });
 
         if (market_orders === false || market_orders.bids === undefined || market_orders.asks === undefined) { // @todo Catch 502 error in single request method.
-            return this.deployBuyOrder(balance, buy_depth);
+            return this.deployBuyOrder(balance, buy_depth, gain);
         }
 
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
-        let buy_price = (parseFloat(buy_orders[buy_depth][0]) * 1.003).toFixed(14); // @todo Temporary math please be careful.
+        let buy_price = (parseFloat(buy_orders[buy_depth][0]) * gain).toFixed(14); // @todo Temporary math please be careful.
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gateService.getAvailableAmountToBuy(balance, buy_price);
@@ -66,7 +66,7 @@ class GateWorker {
         });
 
         if (deployed_buy_order === false) {
-            return this.deployBuyOrder(balance, buy_depth);
+            return this.deployBuyOrder(balance, buy_depth, gain);
         }
 
         logger.info('Order deployed successfully. Waiting for completion...');

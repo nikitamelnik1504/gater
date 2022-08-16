@@ -14,7 +14,7 @@ class GateJob {
 
     async run(balance) { // @todo Implement opts for buy and sell process.
         await this.waitForSaleStart(this.config.timeout_after_first_buy);
-        const completed_buy_order = await this.startBuy(balance, 0);
+        const completed_buy_order = await this.startBuy(balance, this.config.buy);
         return this.startSell(completed_buy_order, false, 1.01);
     }
 
@@ -23,7 +23,7 @@ class GateJob {
     }
 
     async startBuy(balance, buy_config) {
-        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config.start.depth_from_bids);
+        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config.start.depth_from_bids, buy_config.start.gain);
 
         if (deployed_buy_order.status === 'closed') {
             logger.info('Congrats! Buy order completed.');
