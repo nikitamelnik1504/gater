@@ -33,7 +33,7 @@ class GateJob {
         const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, buy_config.start.completion_timeout);
 
         if (completed_buy_order.status === 'cancelled') {
-            return this.startBuy(balance, buy_config.start.depth_from_bids);
+            return this.startBuy(balance, buy_config);
         }
 
         if (completed_buy_order.status === 'modified') {
