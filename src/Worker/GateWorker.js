@@ -9,7 +9,7 @@ class GateWorker {
         this.gateService = new GateService(currency);
     }
 
-    async getSaleStart() {
+    async getSaleStart(timeout) {
         const start_market_orders = await this.gateService.getAllMarketOrders(1).then(result => result, error => {
             logger.warning("Orders weren't loaded. Restarting...");
             return false;
@@ -37,7 +37,7 @@ class GateWorker {
         await (new Promise((resolve) => {
             setTimeout(() => {
                 resolve();
-            }, 9000);
+            }, timeout);
         }));
     }
 

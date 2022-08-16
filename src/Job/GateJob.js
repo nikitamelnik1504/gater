@@ -4,20 +4,22 @@ const logger = require('../Logger/Logger.js');
 class GateJob {
 
     worker;
+    config;
 
-    constructor(currency) {
+    constructor(config, currency) {
+        this.config = config;
         this.worker = new Worker(currency);
         logger.info(`Starting startup work for ${currency} pair.`);
     }
 
     async run(balance) { // @todo Implement opts for buy and sell process.
-        await this.waitForSaleStart();
+        await this.waitForSaleStart(this.config.timeout_after_first_buy);
         const completed_buy_order = await this.startBuy(balance, 0);
         return this.startSell(completed_buy_order, false, 1.01);
     }
 
-    async waitForSaleStart() {
-        return this.worker.getSaleStart();
+    async waitForSaleStart(timeout) {
+        return this.worker.getSaleStart(timeout);
     }
 
     async startBuy(balance, buy_depth) {

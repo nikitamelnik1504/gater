@@ -1,0 +1,9 @@
+{
+  "gate": {
+    "timeout_after_first_buy": 8500,
+    "buy": {
+    },
+    "sell": {
+    }
+  }
+}

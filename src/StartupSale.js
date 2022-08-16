@@ -1,5 +1,6 @@
 const GateJob = require('./Job/GateJob.js');
 const logger = require('./Logger/Logger.js');
+const config = require('../config.json');
 
 class StartupSale {
 
@@ -9,7 +10,7 @@ class StartupSale {
 
         switch (exchange) {
             case 'Gate':
-                return (new GateJob(currency)).run(balance);
+                return (new GateJob(config.gate, currency)).run(balance);
             case 'Huobi':
             case 'Kucoin':
                 break;
