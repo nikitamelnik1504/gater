@@ -22,8 +22,8 @@ class GateJob {
         return this.worker.getSaleStart(timeout);
     }
 
-    async startBuy(balance, buy_depth) {
-        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_depth);
+    async startBuy(balance, buy_config) {
+        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config.start.buy_depth_from_bids);
 
         if (deployed_buy_order.status === 'closed') {
             logger.info('Congrats! Buy order completed.');
@@ -33,7 +33,7 @@ class GateJob {
         const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, 1500);
 
         if (completed_buy_order.status === 'cancelled') {
-            return this.startBuy(balance, buy_depth);
+            return this.startBuy(balance, buy_config.start.buy_depth_from_bids);
         }
 
         if (completed_buy_order.status === 'modified') {

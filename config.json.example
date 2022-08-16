@@ -2,8 +2,12 @@
   "gate": {
     "timeout_after_first_buy": 8500,
     "buy": {
+      "start": {
+        "buy_depth_from_bids": 0
+      }
     },
     "sell": {
+
     }
   }
 }
