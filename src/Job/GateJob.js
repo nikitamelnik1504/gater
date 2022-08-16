@@ -23,17 +23,17 @@ class GateJob {
     }
 
     async startBuy(balance, buy_config) {
-        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config.start.buy_depth_from_bids);
+        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config.start.depth_from_bids);
 
         if (deployed_buy_order.status === 'closed') {
             logger.info('Congrats! Buy order completed.');
             return deployed_buy_order;
         }
 
-        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, 1500);
+        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, buy_config.start.completion_timeout);
 
         if (completed_buy_order.status === 'cancelled') {
-            return this.startBuy(balance, buy_config.start.buy_depth_from_bids);
+            return this.startBuy(balance, buy_config.start.depth_from_bids);
         }
 
         if (completed_buy_order.status === 'modified') {

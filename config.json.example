@@ -3,7 +3,8 @@
     "timeout_after_first_buy": 8500,
     "buy": {
       "start": {
-        "buy_depth_from_bids": 0
+        "depth_from_bids": 0,
+        "completion_timeout": 1500
       }
     },
     "sell": {
