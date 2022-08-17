@@ -133,22 +133,20 @@ class GateWorker {
         return canceled_order;
     }
 
-    async deploySellOrder(order, automatic = false, gain = 1.00, canceled = false) { // @todo Implement opts = {} argument for different sell ways.
+    async deploySellOrder(order, automatic = false, gain = 1.00, canceled_gain = 1.00, canceled = false) { // @todo Implement opts = {} argument for different sell ways.
         logger.notice('Sell process has been started.');
 
+        let max_sell_price;
         if (canceled === true) {
             const market_orders = await this.gateService.getAllMarketOrders(5, true); // @todo Validate 502 error.
             const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
             order.price = market_buy_orders[0][0];
-        }
-
-        let max_sell_price;
-        if (automatic === true) {
-            max_sell_price = await this.getMaxSellPrice(order.price, 1, 2000);
+            max_sell_price = (order.price * canceled_gain).toFixed(14);
         } else {
             max_sell_price = (order.price * gain).toFixed(14);
-            logger.info(`New sell price calculated ${max_sell_price}`);
         }
+
+        logger.info(`New sell price calculated ${max_sell_price}`);
 
         logger.debug(max_sell_price);
 
@@ -163,7 +161,7 @@ class GateWorker {
 
         if (deployed_sell_order === false) {
             // @todo Update timeout for max sell price.
-            return this.deploySellOrder(order, automatic, gain, canceled);
+            return this.deploySellOrder(order, automatic, gain, canceled_gain, canceled);
         }
 
         logger.info('Order placed successfully. Waiting for completion...');

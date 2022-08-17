@@ -10,6 +10,12 @@
       }
     },
     "sell": {
+      "start": {
+        "gain": 1.01
+      },
+      "canceled": {
+        "gain": 1
+      }
     }
   }
 }
