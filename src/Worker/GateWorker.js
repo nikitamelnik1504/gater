@@ -82,8 +82,8 @@ class GateWorker {
             const timer = setInterval(() => {
                 this.gateService.getOrder(order.id, true).then(result => {
                     if (result.status === 'closed' || time_spent >= validation_delay) {
-                        clearInterval(timer);
                         resolve(result);
+                        clearInterval(timer);
                     }
                 }, error => {
                     logger.warning("Deployed buy order wasn't loaded. Trying again...");
@@ -170,7 +170,7 @@ class GateWorker {
         return deployed_sell_order;
     }
 
-    async completeSellOrder(order, validation_delay) {
+    async completeSellOrder(order, validation_delay, validation_interval) {
         // @todo Check for current completion percentage.
         logger.notice('Loading deployed sell order...');
         const result = await new Promise((resolve) => {
@@ -178,17 +178,17 @@ class GateWorker {
             const timer = setInterval(() => {
                 this.gateService.getOrder(order.id, true).then(result => {
                     if (result.status === 'closed' || time_spent >= validation_delay) {
-                        clearInterval(timer);
                         resolve(result);
+                        clearInterval(timer);
                     }
                 }, error => {
                     logger.warning("Deployed sell order wasn't loaded. Trying again...");
                     if (time_spent >= validation_delay) {
-                        time_spent -= 500; // Adds additional 500ms to reload order. 502 Error case.
+                        time_spent -= validation_interval; // Adds additional ms to reload order. 502 Error case.
                     }
                 });
-                time_spent += 500;
-            }, 500);
+                time_spent += validation_interval
+            }, validation_interval);
         });
 
         logger.debug(result);

@@ -54,7 +54,7 @@ class GateJob {
             return true;
         }
 
-        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, 1500);
+        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, sell_config.start.completion_timeout, sell_config.start.order_status_load_interval);
 
         if (completed_sell_order.status === 'cancelled') {
             // @todo Implement low price variant.

@@ -11,7 +11,9 @@
     },
     "sell": {
       "start": {
-        "gain": 1.01
+        "gain": 1.01,
+        "completion_timeout": 1500,
+        "order_status_load_interval": 500
       },
       "canceled": {
         "gain": 1
