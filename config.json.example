@@ -4,8 +4,9 @@
     "buy": {
       "start": {
         "depth_from_bids": 0,
+        "gain": 1.003,
         "completion_timeout": 1500,
-        "gain": 1.003
+        "order_status_load_interval": 500
       }
     },
     "sell": {

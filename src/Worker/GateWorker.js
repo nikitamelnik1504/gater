@@ -75,7 +75,7 @@ class GateWorker {
         return deployed_buy_order;
     }
 
-    async completeBuyOrder(order, validation_delay) {
+    async completeBuyOrder(order, validation_delay, validation_interval) {
         logger.notice('Loading deployed buy order...');
         const result = await new Promise((resolve) => {
             let time_spent = 0;
@@ -88,11 +88,11 @@ class GateWorker {
                 }, error => {
                     logger.warning("Deployed buy order wasn't loaded. Trying again...");
                     if (time_spent >= validation_delay) {
-                        time_spent -= 500; // Adds additional 500ms to reload order. 502 Error case.
+                        time_spent -= validation_interval; // Adds additional ms to reload order. 502 Error case.
                     }
                 });
-                time_spent += 500;
-            }, 500);
+                time_spent += validation_interval;
+            }, validation_interval);
         });
 
         logger.debug(result);
