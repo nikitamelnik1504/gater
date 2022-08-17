@@ -41,18 +41,23 @@ class GateWorker {
         }));
     }
 
-    async deployBuyOrder(balance, buy_depth, gain) {
+    async deployBuyOrder(balance, opts = {
+        market_orders: {depth: 0, offset: 5, side: 'buy', force: {force: false, count: 0}}, //@todo Implement side param.
+        order: {
+            gain: 1, force: {force: false, count: 0}
+        },
+    }) {
         logger.notice('Buy process has been started.');
-        const market_orders = await this.gateService.getAllMarketOrders(buy_depth).then(result => result, error => {
+        const market_orders = await this.gateService.getAllMarketOrders(opts.market_orders.offset, opts.market_orders.force).then(result => result, error => {
             return false;
         });
 
         if (market_orders === false || market_orders.bids === undefined || market_orders.asks === undefined) { // @todo Catch 502 error in single request method.
-            return this.deployBuyOrder(balance, buy_depth, gain);
+            return this.deployBuyOrder(balance, opts);
         }
 
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
-        let buy_price = (parseFloat(buy_orders[buy_depth][0]) * gain).toFixed(14); // @todo Temporary math please be careful.
+        let buy_price = (parseFloat(buy_orders[opts.market_orders.depth][0]) * opts.order.gain).toFixed(14); // @todo Temporary math please be careful.
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gateService.getAvailableAmountToBuy(balance, buy_price);
@@ -60,13 +65,13 @@ class GateWorker {
 
         logger.notice('Buy order place process has been started. Please wait...');
 
-        let deployed_buy_order = await this.gateService.createBuyOrder(buy_amount, buy_price, true).then(result => result, error => {
+        let deployed_buy_order = await this.gateService.createBuyOrder(buy_amount, buy_price, opts.order.force).then(result => result, error => {
             logger.warning("Buy order wasn't deployed. Restarting...");
             return false;
         });
 
         if (deployed_buy_order === false) {
-            return this.deployBuyOrder(balance, buy_depth, gain);
+            return this.deployBuyOrder(balance, opts);
         }
 
         logger.info('Order deployed successfully. Waiting for completion...');
@@ -75,43 +80,47 @@ class GateWorker {
         return deployed_buy_order;
     }
 
-    async completeBuyOrder(order, validation_delay, validation_interval) {
+    async completeBuyOrder(order, opts = {
+        check: {
+            interval: 500, timeout: 1500, force: {force: false, count: 0},
+        }, cancel: {force: {force: false, count: 0}}
+    }) {
         logger.notice('Loading deployed buy order...');
         const result = await new Promise((resolve) => {
             let time_spent = 0;
             const timer = setInterval(() => {
-                this.gateService.getOrder(order.id, true).then(result => {
-                    if (result.status === 'closed' || time_spent >= validation_delay) {
+                this.gateService.getOrder(order.id, opts.check.force).then(result => {
+                    if (result.status === 'closed' || time_spent >= opts.check.timeout) {
                         resolve(result);
                         clearInterval(timer);
                     }
                 }, error => {
                     logger.warning("Deployed buy order wasn't loaded. Trying again...");
-                    if (time_spent >= validation_delay) {
-                        time_spent -= validation_interval; // Adds additional ms to reload order. 502 Error case.
+                    if (time_spent >= opts.check.timeout) {
+                        time_spent -= opts.check.interval; // Adds additional ms to reload order. 502 Error case.
                     }
                 });
-                time_spent += validation_interval;
-            }, validation_interval);
+                time_spent += opts.check.interval;
+            }, opts.check.interval);
         });
 
         logger.debug(result);
 
         if (result.status !== 'closed') {
             logger.warning('Buy order was not completed. Cancellation process has been started...');
-            return this.cancelBuyOrder(result);
+            return this.cancelBuyOrder(result, opts.cancel.force);
         }
 
         return result;
     }
 
-    async cancelBuyOrder(order) {
-        const canceled_order = await this.gateService.cancelOrder(order.id, true).then(result => result, error => { // @todo !IMPORTANT Verify order cancellation.
+    async cancelBuyOrder(order, force = {force: false, count: 0}) {
+        const canceled_order = await this.gateService.cancelOrder(order.id, force).then(result => result, error => { // @todo !IMPORTANT Verify order cancellation.
             return false;
         });
 
         if (canceled_order === false) {
-            return this.cancelBuyOrder(order);
+            return this.cancelBuyOrder(order, force);
         }
 
         logger.notice('Canceled buy order cause not full-filled. Getting filled part...');
@@ -133,17 +142,32 @@ class GateWorker {
         return canceled_order;
     }
 
-    async deploySellOrder(order, automatic = false, gain = 1.00, canceled_gain = 1.00, canceled = false) { // @todo Implement opts = {} argument for different sell ways.
+    async deploySellOrder(order, opts = {
+        success_order: {
+            gain: 1,
+            force: {
+                force: false,
+                count: 0
+            }
+        },
+        canceled_order: {
+            gain: 1, market_orders: {
+                depth: 0, side: 'buy', offset: 5, force: {
+                    force: false, count: 0
+                },
+            }
+        }
+    }, canceled = false) { // @todo Implement opts = {} argument for different sell ways.
         logger.notice('Sell process has been started.');
 
         let max_sell_price;
         if (canceled === true) {
-            const market_orders = await this.gateService.getAllMarketOrders(5, true); // @todo Validate 502 error.
+            const market_orders = await this.gateService.getAllMarketOrders(opts.canceled_order.market_orders.offset, opts.canceled_order.market_orders.force); // @todo Validate 502 error.
             const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
-            order.price = market_buy_orders[0][0];
-            max_sell_price = (order.price * canceled_gain).toFixed(14);
+            order.price = market_buy_orders[opts.canceled_order.market_orders.depth][0];
+            max_sell_price = (order.price * opts.canceled_order.gain).toFixed(14);
         } else {
-            max_sell_price = (order.price * gain).toFixed(14);
+            max_sell_price = (order.price * opts.success_order.gain).toFixed(14);
         }
 
         logger.info(`New sell price calculated ${max_sell_price}`);
@@ -154,14 +178,14 @@ class GateWorker {
         logger.info(`Calculated possible amount of crypto to sell (including fee) ${sell_amount}.`);
 
         logger.notice('Sell order place process has been started. Please wait...');
-        const deployed_sell_order = await this.gateService.createSellOrder(sell_amount, max_sell_price, true).then(result => result, error => {
+        const deployed_sell_order = await this.gateService.createSellOrder(sell_amount, max_sell_price, opts.success_order.force).then(result => result, error => {
             logger.warning("Sell order wasn't deployed. Trying again...");
             return false;
         });
 
         if (deployed_sell_order === false) {
             // @todo Update timeout for max sell price.
-            return this.deploySellOrder(order, automatic, gain, canceled_gain, canceled);
+            return this.deploySellOrder(order, opts, canceled);
         }
 
         logger.info('Order placed successfully. Waiting for completion...');
@@ -170,44 +194,48 @@ class GateWorker {
         return deployed_sell_order;
     }
 
-    async completeSellOrder(order, validation_delay, validation_interval) {
+    async completeSellOrder(order, opts = {
+        check: {
+            interval: 500, timeout: 1500, force: {force: false, count: 0},
+        }, cancel: {force: {force: false, count: 0}}
+    }) {
         // @todo Check for current completion percentage.
         logger.notice('Loading deployed sell order...');
         const result = await new Promise((resolve) => {
             let time_spent = 0;
             const timer = setInterval(() => {
-                this.gateService.getOrder(order.id, true).then(result => {
-                    if (result.status === 'closed' || time_spent >= validation_delay) {
+                this.gateService.getOrder(order.id, opts.check.force).then(result => {
+                    if (result.status === 'closed' || time_spent >= opts.check.timeout) {
                         resolve(result);
                         clearInterval(timer);
                     }
                 }, error => {
                     logger.warning("Deployed sell order wasn't loaded. Trying again...");
-                    if (time_spent >= validation_delay) {
-                        time_spent -= validation_interval; // Adds additional ms to reload order. 502 Error case.
+                    if (time_spent >= opts.check.timeout) {
+                        time_spent -= opts.check.interval; // Adds additional ms to reload order. 502 Error case.
                     }
                 });
-                time_spent += validation_interval
-            }, validation_interval);
+                time_spent += opts.check.interval
+            }, opts.check.interval);
         });
 
         logger.debug(result);
 
         if (result.status !== 'closed') {
             logger.warning('Sell order was not completed. Cancellation process has been started...');
-            return this.cancelSellOrder(order);
+            return this.cancelSellOrder(order, opts.cancel.force);
         }
 
         return result;
     }
 
-    async cancelSellOrder(order) {
-        const canceled_order = await this.gateService.cancelOrder(order.id, true).then(result => result, error => {
+    async cancelSellOrder(order, force = {force: false, count: 0}) {
+        const canceled_order = await this.gateService.cancelOrder(order.id, force).then(result => result, error => {
             return false;
         });
 
         if (canceled_order === false) {
-            return this.cancelSellOrder(order);
+            return this.cancelSellOrder(order, force);
         }
 
         logger.warning('Canceled sell order cause not full-filled. Getting filled part...');

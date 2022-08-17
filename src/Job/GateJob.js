@@ -23,14 +23,14 @@ class GateJob {
     }
 
     async startBuy(balance, buy_config) {
-        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config.start.depth_from_bids, buy_config.start.gain);
+        const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config);
 
         if (deployed_buy_order.status === 'closed') {
             logger.info('Congrats! Buy order completed.');
             return deployed_buy_order;
         }
 
-        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, buy_config.start.completion_timeout, buy_config.start.order_status_load_interval);
+        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, buy_config);
 
         if (completed_buy_order.status === 'cancelled') {
             return this.startBuy(balance, buy_config);
@@ -47,17 +47,16 @@ class GateJob {
     }
 
     async startSell(order, sell_config, canceled = false) {
-        const deployed_sell_order = await this.worker.deploySellOrder(order, false, sell_config.start.gain, sell_config.canceled.gain, canceled);
+        const deployed_sell_order = await this.worker.deploySellOrder(order, sell_config, canceled);
 
         if (deployed_sell_order.status === 'closed') {
             logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');
             return true;
         }
 
-        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, sell_config.start.completion_timeout, sell_config.start.order_status_load_interval);
+        const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, sell_config);
 
         if (completed_sell_order.status === 'cancelled') {
-            // @todo Implement low price variant.
             return this.startSell(order, sell_config, true);
         }
 

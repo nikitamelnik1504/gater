@@ -2,21 +2,70 @@
   "gate": {
     "timeout_after_first_buy": 8500,
     "buy": {
-      "start": {
-        "depth_from_bids": 0,
+      "market_orders": {
+        "depth": 0,
+        "offset": 1,
+        "side": "buy",
+        "force": {
+          "force": false,
+          "count": 0
+        }
+      },
+      "order": {
         "gain": 1.003,
-        "completion_timeout": 1500,
-        "order_status_load_interval": 500
+        "force": {
+          "force": true,
+          "count": 10
+        }
+      },
+      "check": {
+        "interval": 500,
+        "timeout": 1500,
+        "force": {
+          "force": true,
+          "count": 10
+        }
+      },
+      "cancel": {
+        "force": {
+          "force": true,
+          "count": 10
+        }
       }
     },
     "sell": {
-      "start": {
+      "success_order": {
         "gain": 1.01,
-        "completion_timeout": 1500,
-        "order_status_load_interval": 500
+        "force": {
+          "force": true,
+          "count": 10
+        }
       },
-      "canceled": {
-        "gain": 1
+      "canceled_order": {
+        "gain": 1,
+        "market_orders": {
+          "depth": 0,
+          "side": "buy",
+          "offset": 1,
+          "force": {
+            "force": true,
+            "count": 10
+          }
+        }
+      },
+      "check": {
+        "interval": 500,
+        "timeout": 1500,
+        "force": {
+          "force": true,
+          "count": 10
+        }
+      },
+      "cancel": {
+        "force": {
+          "force": true,
+          "count": 10
+        }
       }
     }
   }

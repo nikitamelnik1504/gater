@@ -19,7 +19,7 @@ class GateService extends ExchangeBase {
         this.spotApi = new GateApi.SpotApi(client);
     }
 
-    async getAllMarketOrders(limit, force = false) {
+    async getAllMarketOrders(limit, force = {force: false, count: 0}) {
         const request = async () => {
             return this.spotApi.listOrderBook(this.currencyPair, {
                 'interval': '0', 'limit': limit + 1
@@ -32,7 +32,7 @@ class GateService extends ExchangeBase {
             });
         };
 
-        return this.makeRequest(request, force);
+        return this.makeRequest(request, force.force, force.count);
     }
 
     getMarketSellOrders(all_orders) {
@@ -43,7 +43,7 @@ class GateService extends ExchangeBase {
         return all_orders.bids;
     }
 
-    async createOrder(side, amount, price, force = false) {
+    async createOrder(side, amount, price, force = {force: false, count: 0}) {
         const order = new Order();
         order.currencyPair = this.currencyPair;
         order.side = side;
@@ -62,14 +62,14 @@ class GateService extends ExchangeBase {
             });
         };
 
-        return this.makeRequest(request, force);
+        return this.makeRequest(request, force.force, force.count);
     }
 
-    async createSellOrder(amount, price, force = false) {
+    async createSellOrder(amount, price, force = {force: false, count: 0}) {
         return this.createOrder('sell', amount, price, force);
     }
 
-    async createBuyOrder(amount, price, force = false) {
+    async createBuyOrder(amount, price, force = {force: false, count: 0}) {
         return this.createOrder('buy', amount, price, force);
     }
 
@@ -77,7 +77,7 @@ class GateService extends ExchangeBase {
         return (balance / price).toFixed(14);
     }
 
-    async getOrder(id, force = false) {
+    async getOrder(id, force = {force: false, count: 0}) {
         const request = async () => {
             return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(result => {
                 logger.debug(`Order ${id} received successfully.`);
@@ -88,7 +88,7 @@ class GateService extends ExchangeBase {
             });
         };
 
-        return this.makeRequest(request, force);
+        return this.makeRequest(request, force.force, force.count);
     }
 
     async cancelAllOrders(force = false) {
@@ -106,7 +106,7 @@ class GateService extends ExchangeBase {
         return this.makeRequest(request, force);
     }
 
-    async cancelOrder(id, force = false) {
+    async cancelOrder(id, force = {force: false, count: 0}) {
         const request = async () => {
             return this.spotApi.cancelOrder(id, this.currencyPair, {account: 'spot'})
                 .then(result => {
@@ -118,12 +118,12 @@ class GateService extends ExchangeBase {
                 });
         };
 
-        return this.makeRequest(request, force);
+        return this.makeRequest(request, force.force, force.count);
     }
 
-    async makeRequest(request, force = false) {
+    async makeRequest(request, force = false, count = 10) {
         if (force === true) {
-            return this.makeAsyncRequest(request).then(result => {
+            return this.makeAsyncRequest(request, count).then(result => {
                 logger.debug('Async requests completed.');
                 logger.debug(result);
                 return result.body;
@@ -137,10 +137,10 @@ class GateService extends ExchangeBase {
         });
     }
 
-    async makeAsyncRequest(request) {
+    async makeAsyncRequest(request, count) {
         let requests = [];
 
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < count; i++) {
             requests.push(request());
         }
 
