@@ -12,7 +12,7 @@
         }
       },
       "order": {
-        "gain": 1.003,
+        "gain": 0.3,
         "force": {
           "force": true,
           "count": 10

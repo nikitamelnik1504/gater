@@ -57,7 +57,13 @@ class GateWorker {
         }
 
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
-        let buy_price = (parseFloat(buy_orders[opts.market_orders.depth][0]) * opts.order.gain).toFixed(14); // @todo Temporary math please be careful.
+        let sell_orders = this.gateService.getMarketSellOrders(market_orders);
+
+        let min_price_in_range = +parseFloat(buy_orders[opts.market_orders.depth][0]).toFixed(14);
+        let max_price_in_range = +parseFloat(sell_orders[opts.market_orders.depth][0]).toFixed(14);
+        let price_range = +(max_price_in_range - min_price_in_range).toFixed(14);
+
+        let buy_price = +(min_price_in_range + (price_range * parseFloat(opts.order.gain))).toFixed(14); // @todo Temporary math please be careful.
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gateService.getAvailableAmountToBuy(balance, buy_price);
