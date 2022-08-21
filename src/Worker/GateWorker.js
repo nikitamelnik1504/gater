@@ -83,10 +83,10 @@ class GateWorker {
         logger.info('Order deployed successfully. Waiting for completion...');
         logger.debug(deployed_buy_order);
 
-        return {order: deployed_buy_order, price: min_price_in_range};
+        return {order: deployed_buy_order, price: {range: price_range, base: min_price_in_range}};
     }
 
-    async completeBuyOrder(order, price, opts = {
+    async completeBuyOrder(order, opts = {
         check: {
             interval: 500, timeout: 1500, force: {force: false, count: 0},
         }, cancel: {force: {force: false, count: 0}}
@@ -114,19 +114,19 @@ class GateWorker {
 
         if (result.status !== 'closed') {
             logger.warning('Buy order was not completed. Cancellation process has been started...');
-            return this.cancelBuyOrder(result, price, opts.cancel.force);
+            return this.cancelBuyOrder(result, opts.cancel.force);
         }
 
-        return {order: result, price};
+        return {order: result};
     }
 
-    async cancelBuyOrder(order, price, force = {force: false, count: 0}) {
+    async cancelBuyOrder(order, force = {force: false, count: 0}) {
         const canceled_order = await this.gateService.cancelOrder(order.id, force).then(result => result, error => { // @todo !IMPORTANT Verify order cancellation.
             return false;
         });
 
         if (canceled_order === false) {
-            return this.cancelBuyOrder(order, price, force);
+            return this.cancelBuyOrder(order, force);
         }
 
         logger.notice('Canceled buy order cause not full-filled. Getting filled part...');
@@ -140,15 +140,15 @@ class GateWorker {
                 logger.info('Modified canceled order to sell filled amount.');
                 canceled_order.status = 'modified';
                 canceled_order.amount = already_filled;
-                return {order: canceled_order, price};
+                return {order: canceled_order};
             }
         }
 
         logger.info('Canceled empty order.');
-        return {order: canceled_order, price};
+        return {order: canceled_order};
     }
 
-    async deploySellOrder(order, opts = {
+    async deploySellOrder(order, price, opts = {
         success_order: {
             gain: 1,
             force: {
@@ -170,10 +170,16 @@ class GateWorker {
         if (canceled === true) {
             const market_orders = await this.gateService.getAllMarketOrders(opts.canceled_order.market_orders.offset, opts.canceled_order.market_orders.force); // @todo Validate 502 error.
             const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
-            order.price = market_buy_orders[opts.canceled_order.market_orders.depth][0];
-            max_sell_price = (order.price * opts.canceled_order.gain).toFixed(14);
+            const market_sell_orders = this.gateService.getMarketSellOrders(market_orders);
+
+            let min_price_in_range = +parseFloat(market_buy_orders[opts.canceled_order.market_orders.depth][0]).toFixed(14);
+            let max_price_in_range = +parseFloat(market_sell_orders[opts.canceled_order.market_orders.depth][0]).toFixed(14);
+            let price_range = +(max_price_in_range - min_price_in_range).toFixed(14);
+
+            order.price = min_price_in_range;
+            max_sell_price = +(order.price + (price_range * parseFloat(opts.canceled_order.gain))).toFixed(14);
         } else {
-            max_sell_price = (order.price * opts.success_order.gain).toFixed(14);
+            max_sell_price = +(price.base + (price.range * parseFloat(opts.success_order.gain))).toFixed(14);
         }
 
         logger.info(`New sell price calculated ${max_sell_price}`);
@@ -191,7 +197,7 @@ class GateWorker {
 
         if (deployed_sell_order === false) {
             // @todo Update timeout for max sell price.
-            return this.deploySellOrder(order, opts, canceled);
+            return this.deploySellOrder(order, price, opts, canceled);
         }
 
         logger.info('Order placed successfully. Waiting for completion...');

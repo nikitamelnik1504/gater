@@ -15,7 +15,7 @@ class GateJob {
     async run(balance) { // @todo Implement opts for buy and sell process.
         await this.waitForSaleStart(this.config.timeout_after_first_buy);
         const completed_buy_order = await this.startBuy(balance, this.config.buy);
-        return this.startSell(completed_buy_order.order, this.config.sell);
+        return this.startSell(completed_buy_order.order, completed_buy_order.price, this.config.sell);
     }
 
     async waitForSaleStart(timeout) {
@@ -30,7 +30,7 @@ class GateJob {
             return {order: deployed_buy_order.order, price: deployed_buy_order.price};
         }
 
-        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order.order, deployed_buy_order.price, buy_config);
+        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order.order, buy_config);
 
         if (completed_buy_order.order.status === 'cancelled') {
             return this.startBuy(balance, buy_config);
@@ -43,11 +43,11 @@ class GateJob {
         }
 
         logger.info('Congrats! Buy order completed.');
-        return { order: completed_buy_order.order, price: deployed_buy_order.price};
+        return {order: completed_buy_order.order, price: deployed_buy_order.price};
     }
 
-    async startSell(order, sell_config, canceled = false) {
-        const deployed_sell_order = await this.worker.deploySellOrder(order, sell_config, canceled);
+    async startSell(order, price, sell_config, canceled = false) {
+        const deployed_sell_order = await this.worker.deploySellOrder(order, price, sell_config, canceled);
 
         if (deployed_sell_order.status === 'closed') {
             logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');
@@ -57,7 +57,7 @@ class GateJob {
         const completed_sell_order = await this.worker.completeSellOrder(deployed_sell_order, sell_config);
 
         if (completed_sell_order.status === 'cancelled') {
-            return this.startSell(order, sell_config, true);
+            return this.startSell(order, price, sell_config, true);
         }
 
         if (completed_sell_order.status === 'modified') {
@@ -65,7 +65,7 @@ class GateJob {
             logger.info('Congrats! Sell order partially completed.');
 
             // We are using canceled to sell for current market price.
-            return this.startSell(completed_sell_order, sell_config, true);
+            return this.startSell(completed_sell_order, price, sell_config, true);
         }
 
         logger.info('Yeeeeaahhh! Sell completed!!! Have a nice day! P.S. Lorem)');

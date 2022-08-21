@@ -35,14 +35,14 @@
     },
     "sell": {
       "success_order": {
-        "gain": 1.01,
+        "gain": 0.6,
         "force": {
           "force": true,
           "count": 10
         }
       },
       "canceled_order": {
-        "gain": 1,
+        "gain": 0.3,
         "market_orders": {
           "depth": 0,
           "side": "buy",
