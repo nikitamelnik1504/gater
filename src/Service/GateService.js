@@ -114,7 +114,7 @@ class GateService extends ExchangeBase {
                     logger.debug(result);
                     return result;
                 }, error => {
-                    return this.catchError(error, `Order ${id} wasn't canceled.`);
+                    throw this.catchError(error, `Order ${id} wasn't canceled.`);
                 });
         };
 
@@ -145,6 +145,7 @@ class GateService extends ExchangeBase {
         }
 
         return new Promise(async (resolve, reject) => {
+            let last_error;
             await Promise.all(requests.map(async (item) => {
                 await item.then(result => {
                     logger.debug(result);
@@ -155,10 +156,12 @@ class GateService extends ExchangeBase {
                     if (result.response.status === 200 || result.response.status === 201) {
                         resolve(result);
                     }
+                }, error => {
+                    last_error = error;
                 });
             }));
 
-            reject();
+            reject(last_error);
         });
     }
 

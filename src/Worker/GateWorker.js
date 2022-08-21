@@ -122,11 +122,24 @@ class GateWorker {
 
     async cancelBuyOrder(order, force = {force: false, count: 0}) {
         const canceled_order = await this.gateService.cancelOrder(order.id, force).then(result => result, error => { // @todo !IMPORTANT Verify order cancellation.
+            // Check if order wasn't completed while cancel process started.
+            if (error.response !== undefined && error.response.status === 404) {
+                logger.error('Order was completed while cancellation process was running.');
+                order.status = 'closed';
+                order.fee = order.amount * 0.003;
+                return order;
+            }
+
             return false;
         });
 
         if (canceled_order === false) {
             return this.cancelBuyOrder(order, force);
+        }
+
+        if (canceled_order.status === 'closed') {
+            logger.debug(canceled_order);
+            return {order: canceled_order};
         }
 
         logger.notice('Canceled buy order cause not full-filled. Getting filled part...');
@@ -144,7 +157,7 @@ class GateWorker {
             }
         }
 
-        logger.info('Canceled empty order.');
+        logger.info('Canceled empty buy order.');
         return {order: canceled_order};
     }
 
@@ -243,11 +256,22 @@ class GateWorker {
 
     async cancelSellOrder(order, force = {force: false, count: 0}) {
         const canceled_order = await this.gateService.cancelOrder(order.id, force).then(result => result, error => {
+            // Check if order wasn't completed while cancel process started.
+            if (error.response !== undefined && error.response.status === 404) {
+                logger.info('Order was completed while cancellation process was running.');
+                order.status = 'closed';
+                return order;
+            }
+
             return false;
         });
 
         if (canceled_order === false) {
             return this.cancelSellOrder(order, force);
+        }
+
+        if (canceled_order.status === 'closed') {
+            return canceled_order;
         }
 
         logger.warning('Canceled sell order cause not full-filled. Getting filled part...');
@@ -263,9 +287,10 @@ class GateWorker {
                 canceled_order.amount = already_filled;
                 return canceled_order;
             }
+        } else {
+            logger.info('Canceled empty sell order.');
         }
 
-        logger.info('Canceled empty sell order.');
         return canceled_order;
     }
 
