@@ -83,10 +83,10 @@ class GateWorker {
         logger.info('Order deployed successfully. Waiting for completion...');
         logger.debug(deployed_buy_order);
 
-        return deployed_buy_order;
+        return {order: deployed_buy_order, price: min_price_in_range};
     }
 
-    async completeBuyOrder(order, opts = {
+    async completeBuyOrder(order, price, opts = {
         check: {
             interval: 500, timeout: 1500, force: {force: false, count: 0},
         }, cancel: {force: {force: false, count: 0}}
@@ -114,19 +114,19 @@ class GateWorker {
 
         if (result.status !== 'closed') {
             logger.warning('Buy order was not completed. Cancellation process has been started...');
-            return this.cancelBuyOrder(result, opts.cancel.force);
+            return this.cancelBuyOrder(result, price, opts.cancel.force);
         }
 
-        return result;
+        return {order: result, price};
     }
 
-    async cancelBuyOrder(order, force = {force: false, count: 0}) {
+    async cancelBuyOrder(order, price, force = {force: false, count: 0}) {
         const canceled_order = await this.gateService.cancelOrder(order.id, force).then(result => result, error => { // @todo !IMPORTANT Verify order cancellation.
             return false;
         });
 
         if (canceled_order === false) {
-            return this.cancelBuyOrder(order, force);
+            return this.cancelBuyOrder(order, price, force);
         }
 
         logger.notice('Canceled buy order cause not full-filled. Getting filled part...');
@@ -140,12 +140,12 @@ class GateWorker {
                 logger.info('Modified canceled order to sell filled amount.');
                 canceled_order.status = 'modified';
                 canceled_order.amount = already_filled;
-                return canceled_order;
+                return {order: canceled_order, price};
             }
         }
 
         logger.info('Canceled empty order.');
-        return canceled_order;
+        return {order: canceled_order, price};
     }
 
     async deploySellOrder(order, opts = {

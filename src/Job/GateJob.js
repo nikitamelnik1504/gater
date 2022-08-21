@@ -15,7 +15,7 @@ class GateJob {
     async run(balance) { // @todo Implement opts for buy and sell process.
         await this.waitForSaleStart(this.config.timeout_after_first_buy);
         const completed_buy_order = await this.startBuy(balance, this.config.buy);
-        return this.startSell(completed_buy_order, this.config.sell);
+        return this.startSell(completed_buy_order.order, this.config.sell);
     }
 
     async waitForSaleStart(timeout) {
@@ -25,25 +25,25 @@ class GateJob {
     async startBuy(balance, buy_config) {
         const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config);
 
-        if (deployed_buy_order.status === 'closed') {
+        if (deployed_buy_order.order.status === 'closed') {
             logger.info('Congrats! Buy order completed.');
-            return deployed_buy_order;
+            return {order: deployed_buy_order.order, price: deployed_buy_order.price};
         }
 
-        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order, buy_config);
+        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order.order, deployed_buy_order.price, buy_config);
 
-        if (completed_buy_order.status === 'cancelled') {
+        if (completed_buy_order.order.status === 'cancelled') {
             return this.startBuy(balance, buy_config);
         }
 
-        if (completed_buy_order.status === 'modified') {
+        if (completed_buy_order.order.status === 'modified') {
             // @todo Might be multi-async closure call.
             logger.info('Congrats! Buy order completed.');
-            return completed_buy_order;
+            return {order: completed_buy_order.order, price: deployed_buy_order.price};
         }
 
         logger.info('Congrats! Buy order completed.');
-        return completed_buy_order;
+        return { order: completed_buy_order.order, price: deployed_buy_order.price};
     }
 
     async startSell(order, sell_config, canceled = false) {
