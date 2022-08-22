@@ -1,5 +1,6 @@
 const logger = require('../Logger/Logger.js');
 const GateService = require("../Service/GateService.js");
+const {promisify} = require('util');
 
 class GateWorker {
 
@@ -16,29 +17,25 @@ class GateWorker {
         });
 
         if (start_market_orders === false) {
-            return this.getSaleStart();
+            return this.getSaleStart(timeout);
         }
 
         if (start_market_orders === undefined || start_market_orders.bids === undefined || start_market_orders.asks === undefined) {
-            return this.getSaleStart();
+            return this.getSaleStart(timeout);
         }
 
         const start_market_buy_orders = this.gateService.getMarketBuyOrders(start_market_orders);
 
         if (start_market_buy_orders.length === 0) {
             logger.notice(`Startup project didn't start yet!`);
-            return this.getSaleStart();
+            return this.getSaleStart(timeout);
         }
 
         logger.info('Startup project has been started!');
         logger.info('Waiting for timeout...');
 
         // Delay before first buy action.
-        await (new Promise((resolve) => {
-            setTimeout(() => {
-                resolve();
-            }, timeout);
-        }));
+        return promisify(setTimeout)(timeout);
     }
 
     async deployBuyOrder(balance, opts = {
@@ -52,7 +49,7 @@ class GateWorker {
             return false;
         });
 
-        if (market_orders === false || market_orders.bids === undefined || market_orders.asks === undefined) { // @todo Catch 502 error in single request method.
+        if (market_orders === false || market_orders === undefined || market_orders.bids === undefined || market_orders.asks === undefined) { // @todo Catch 502 error in single request method.
             return this.deployBuyOrder(balance, opts);
         }
 
