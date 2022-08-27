@@ -56,11 +56,11 @@ class GateWorker {
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
         let sell_orders = this.gateService.getMarketSellOrders(market_orders);
 
-        let min_price_in_range = +parseFloat(buy_orders[opts.market_orders.depth][0]).toFixed(14);
-        let max_price_in_range = +parseFloat(sell_orders[opts.market_orders.depth][0]).toFixed(14);
-        let price_range = +(max_price_in_range - min_price_in_range).toFixed(14);
+        let min_price_in_range = parseFloat(buy_orders[opts.market_orders.depth][0]).toFixed(14);
+        let max_price_in_range = parseFloat(sell_orders[opts.market_orders.depth][0]).toFixed(14);
+        let price_range = (max_price_in_range - min_price_in_range).toFixed(14);
 
-        let buy_price = +(min_price_in_range + (price_range * parseFloat(opts.order.gain))).toFixed(14); // @todo Temporary math please be careful.
+        let buy_price = parseFloat(+min_price_in_range + +(price_range * opts.order.gain)).toFixed(14); // @todo Temporary math please be careful.
         logger.info(`Buy price selected ${buy_price}.`);
 
         let buy_amount = this.gateService.getAvailableAmountToBuy(balance, buy_price);
@@ -182,14 +182,14 @@ class GateWorker {
             const market_buy_orders = this.gateService.getMarketBuyOrders(market_orders);
             const market_sell_orders = this.gateService.getMarketSellOrders(market_orders);
 
-            let min_price_in_range = +parseFloat(market_buy_orders[opts.canceled_order.market_orders.depth][0]).toFixed(14);
-            let max_price_in_range = +parseFloat(market_sell_orders[opts.canceled_order.market_orders.depth][0]).toFixed(14);
-            let price_range = +(max_price_in_range - min_price_in_range).toFixed(14);
+            let min_price_in_range = parseFloat(market_buy_orders[opts.canceled_order.market_orders.depth][0]).toFixed(14);
+            let max_price_in_range = parseFloat(market_sell_orders[opts.canceled_order.market_orders.depth][0]).toFixed(14);
+            let price_range = (max_price_in_range - min_price_in_range).toFixed(14);
 
             order.price = min_price_in_range;
-            max_sell_price = +(order.price + (price_range * parseFloat(opts.canceled_order.gain))).toFixed(14);
+            max_sell_price = (+order.price + +(price_range * parseFloat(opts.canceled_order.gain))).toFixed(14);
         } else {
-            max_sell_price = +(price.base + (price.range * parseFloat(opts.success_order.gain))).toFixed(14);
+            max_sell_price = (+price.base + +(price.range * parseFloat(opts.success_order.gain))).toFixed(14);
         }
 
         logger.info(`New sell price calculated ${max_sell_price}`);
