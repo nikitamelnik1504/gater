@@ -1,7 +1,8 @@
 class ExchangeBase {
 
     spotApi;
-    currencyPair;
+    newCurrency;
+    baseCurrency;
 
     getAllMarketOrders() {
         return [];
@@ -16,7 +17,7 @@ class ExchangeBase {
     }
 
     createOrder(side, amount, price) {
-        this.spotApi.createOrder(side, this.currencyPair, amount, price);
+        this.spotApi.createOrder(side, `${this.newCurrency}_${this.baseCurrency}`, amount, price);
     }
 
     createSellOrder(amount, price) {

@@ -6,8 +6,8 @@ class GateWorker {
 
     gateService;
 
-    constructor(currency) {
-        this.gateService = new GateService(currency);
+    constructor(new_currency, base_currency) {
+        this.gateService = new GateService(new_currency, base_currency);
     }
 
     async getSaleStart(timeout) {
@@ -289,6 +289,30 @@ class GateWorker {
         }
 
         return canceled_order;
+    }
+
+    async getOriginalBalance() {
+        const result = await this.gateService.getOriginalBalance();
+        logger.debug(result);
+
+        if (result === undefined || result[0] === undefined || result[0].available === undefined) {
+            return this.getOriginalBalance();
+        }
+
+        logger.info(`Received spot balance: ${result[0].available} ${this.gateService.baseCurrency}.`);
+        return result[0].available;
+    }
+
+    async getTokenBalance() {
+        const result = await this.gateService.getTokenBalance();
+        logger.debug(result);
+
+        if (result === undefined || result[0] === undefined || result[0].available === undefined) {
+            return this.getTokenBalance();
+        }
+
+        logger.info(`Received spot balance: ${result[0].available} ${this.gateService.newCurrency}.`);
+        return result[0].available;
     }
 
     async getMaxSellPrice(buy_price, min_price_gain, interval) {

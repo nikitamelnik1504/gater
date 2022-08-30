@@ -12,16 +12,17 @@ class GateService extends ExchangeBase {
         return client;
     }
 
-    constructor(currency_pair) {
+    constructor(new_currency, base_currency) {
         super();
-        this.currencyPair = currency_pair;
+        this.newCurrency = new_currency;
+        this.baseCurrency = base_currency;
         let client = this.initializeClient(config);
         this.spotApi = new GateApi.SpotApi(client);
     }
 
     async getAllMarketOrders(limit, force = {force: false, count: 0}) {
         const request = async () => {
-            return this.spotApi.listOrderBook(this.currencyPair, {
+            return this.spotApi.listOrderBook(`${this.newCurrency}_${this.baseCurrency}`, {
                 'interval': '0', 'limit': limit + 1
             }).then(result => {
                 logger.debug('Market orders received successfully.');
@@ -35,6 +36,38 @@ class GateService extends ExchangeBase {
         return this.makeRequest(request, force.force, force.count);
     }
 
+    async getOriginalBalance() {
+        const request = async () => {
+            return this.spotApi.listSpotAccounts({
+                currency: this.baseCurrency
+            }).then(result => {
+                logger.debug('Original balance received successfully.');
+                logger.debug(result);
+                return result;
+            }, error => {
+                return this.catchError(error, 'Original balance not received.');
+            });
+        }
+
+        return this.makeRequest(request);
+    }
+
+    async getTokenBalance() {
+        const request = async () => {
+            return this.spotApi.listSpotAccounts({
+                currency: this.newCurrency
+            }).then(result => {
+                logger.debug('Token balance received successfully.');
+                logger.debug(result);
+                return result;
+            }, error => {
+                return this.catchError(error, 'Token balance not received.');
+            });
+        }
+
+        return this.makeRequest(request);
+    }
+
     getMarketSellOrders(all_orders) {
         return all_orders.asks;
     }
@@ -45,7 +78,7 @@ class GateService extends ExchangeBase {
 
     async createOrder(side, amount, price, force = {force: false, count: 0}) {
         const order = new Order();
-        order.currencyPair = this.currencyPair;
+        order.currencyPair = `${this.newCurrency}_${this.baseCurrency}`;
         order.side = side;
         order.amount = amount;
         order.price = price;
@@ -79,7 +112,7 @@ class GateService extends ExchangeBase {
 
     async getOrder(id, force = {force: false, count: 0}) {
         const request = async () => {
-            return this.spotApi.getOrder(id, this.currencyPair, {account: 'spot'}).then(result => {
+            return this.spotApi.getOrder(id, `${this.newCurrency}_${this.baseCurrency}`, {account: 'spot'}).then(result => {
                 logger.debug(`Order ${id} received successfully.`);
                 logger.debug(result);
                 return result;
@@ -93,7 +126,7 @@ class GateService extends ExchangeBase {
 
     async cancelAllOrders(force = false) {
         const request = async () => {
-            return this.spotApi.cancelOrders(this.currencyPair, {account: 'spot'})
+            return this.spotApi.cancelOrders(`${this.newCurrency}_${this.baseCurrency}`, {account: 'spot'})
                 .then(result => {
                     logger.debug('All orders were canceled successfully.');
                     logger.debug(result);
@@ -108,7 +141,7 @@ class GateService extends ExchangeBase {
 
     async cancelOrder(id, force = {force: false, count: 0}) {
         const request = async () => {
-            return this.spotApi.cancelOrder(id, this.currencyPair, {account: 'spot'})
+            return this.spotApi.cancelOrder(id, `${this.newCurrency}_${this.baseCurrency}`, {account: 'spot'})
                 .then(result => {
                     logger.debug(`Order ${id} was canceled successfully.`);
                     logger.debug(result);

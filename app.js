@@ -14,7 +14,7 @@ app.listen(port, function () {
     logger.debug('Received startup config...');
     logger.debug(startup_config);
 
-    exchange.start(startup_config.exchange, startup_config.currency, startup_config.balance).then(() => {
+    exchange.start(startup_config.exchange, startup_config.new_currency, startup_config.base_currency, startup_config.balance).then(() => {
         setTimeout(() => {
             process.exit(1);
         }, 5000);

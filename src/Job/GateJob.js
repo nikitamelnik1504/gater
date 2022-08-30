@@ -6,16 +6,20 @@ class GateJob {
     worker;
     config;
 
-    constructor(config, currency) {
+    constructor(config, new_currency, base_currency) {
         this.config = config;
-        this.worker = new Worker(currency);
-        logger.info(`Starting startup work for ${currency} pair.`);
+        this.worker = new Worker(new_currency, base_currency);
+        logger.info(`Starting startup work for ${new_currency}_${base_currency} pair.`);
     }
 
     async run(balance) { // @todo Implement opts for buy and sell process.
+        let start_balance = await this.worker.getOriginalBalance();
         await this.waitForSaleStart(this.config.timeout_after_first_buy);
         const completed_buy_order = await this.startBuy(balance, this.config.buy);
-        return this.startSell(completed_buy_order.order, completed_buy_order.price, this.config.sell);
+        await this.startSell(completed_buy_order.order, completed_buy_order.price, this.config.sell);
+        let new_balance = await this.worker.getOriginalBalance();
+        let profit = new_balance - start_balance;
+        logger.info(`Your profit is ${profit.toFixed(4)} ${this.worker.gateService.baseCurrency}.`);
     }
 
     async waitForSaleStart(timeout) {

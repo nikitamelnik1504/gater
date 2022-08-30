@@ -1,5 +1,6 @@
 {
   "exchange": "",
-  "currency": "",
+  "new_currency": "",
+  "base_currency": "",
   "balance": 0
 }
