@@ -341,7 +341,7 @@ class GateWorker {
     }
 
     calculatePercentOf(numA, numB) {
-        return Math.floor((numA / numB) * 100);
+        return parseFloat(((numA / numB) * 100).toFixed(4));
     }
 
 }

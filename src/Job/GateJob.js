@@ -19,7 +19,7 @@ class GateJob {
         await this.startSell(completed_buy_order.order, completed_buy_order.price, this.config.sell);
         let new_balance = await this.worker.getOriginalBalance();
         let profit = new_balance - start_balance;
-        logger.info(`Your profit is ${profit.toFixed(4)} ${this.worker.gateService.baseCurrency}.`);
+        logger.info(`Your profit is ${profit.toFixed(4)} ${this.worker.gateService.baseCurrency} (${(this.worker.calculatePercentOf(new_balance, start_balance) - 100).toFixed(3)}%).`);
     }
 
     async waitForSaleStart(timeout) {
