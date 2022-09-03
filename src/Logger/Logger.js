@@ -1,8 +1,13 @@
 const {createLogger, format, transports, config} = require("winston");
 const {combine, timestamp, printf} = format;
 const moment = require("moment-timezone");
+const fs = require('fs');
 
 const formatAxiosResponse = (response) => {
+    if (response === null) {
+        return response;
+    }
+
     if ((typeof response) !== "object") {
         return response;
     }
@@ -25,6 +30,8 @@ const logFormat = printf(({level, message, timestamp}) => {
     return `${level} (${timestamp}): ${message}`;
 });
 
+const logPath = 'logs/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '/';
+
 const logger = createLogger({
     level: 'debug',
     levels: config.syslog.levels,
@@ -36,15 +43,12 @@ const logger = createLogger({
     transports: [
         new transports.Console({level: 'info', format: format.combine(format.colorize(), logFormat)}),
         new transports.File({
-            filename: 'logs/combined/' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log',
+            filename: logPath + 'log.log',
             format: combine(format.json())
         }),
-        new transports.File({
-            filename: 'logs/error/' + 'error_' + moment().tz('Europe/Kiev').format('DD_MM_YYYY-HH_mm_ss') + '.log',
-            level: 'error',
-            format: combine(format.json())
-        })
     ],
 });
+
+fs.copyFile('config.json', logPath + 'config.json', () => {});
 
 module.exports = logger;
