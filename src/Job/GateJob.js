@@ -15,8 +15,15 @@ class GateJob {
     async run(balance) { // @todo Implement opts for buy and sell process.
         let start_balance = await this.worker.getOriginalBalance();
         await this.waitForSaleStart(this.config.timeout_after_first_buy);
+
         const completed_buy_order = await this.startBuy(balance, this.config.buy);
+        if (completed_buy_order === false) {
+            logger.info(`Very danger startup execution. We had to stop tries(. Please don't try to run script again!`);
+            return;
+        }
+
         await this.startSell(completed_buy_order.order, completed_buy_order.price, this.config.sell);
+
         let new_balance = await this.worker.getOriginalBalance();
         let profit = new_balance - start_balance;
         logger.info(`Your profit is ${profit.toFixed(4)} ${this.worker.gateService.baseCurrency} (${(this.worker.calculatePercentOf(new_balance, start_balance) - 100).toFixed(3)}%).`);
@@ -26,7 +33,7 @@ class GateJob {
         return this.worker.getSaleStart(timeout);
     }
 
-    async startBuy(balance, buy_config) {
+    async startBuy(balance, buy_config, canceled = false) {
         const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config);
 
         if (deployed_buy_order.order.status === 'closed') {
@@ -37,7 +44,11 @@ class GateJob {
         const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order.order, buy_config);
 
         if (completed_buy_order.order.status === 'cancelled') {
-            return this.startBuy(balance, buy_config);
+            // Stop trying after second try, cause time.
+            if (canceled === true) {
+                return false;
+            }
+            return this.startBuy(balance, buy_config, true);
         }
 
         if (completed_buy_order.order.status === 'modified') {
