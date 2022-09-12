@@ -3,9 +3,13 @@
     "timeout_after_first_buy": 8500,
     "buy": {
       "market_orders": {
-        "depth": 0,
-        "offset": 1,
-        "side": "buy",
+        "bids": {
+          "offset": 1
+        },
+        "asks": {
+          "offset": 0
+        },
+        "depth": 1,
         "force": {
           "force": false,
           "count": 0

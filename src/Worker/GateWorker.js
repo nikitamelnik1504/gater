@@ -39,13 +39,13 @@ class GateWorker {
     }
 
     async deployBuyOrder(balance, opts = {
-        market_orders: {depth: 0, offset: 5, side: 'buy', force: {force: false, count: 0}}, //@todo Implement side param.
+        market_orders: {depth: 5, bids: {offset: 0}, asks: {offset: 0}, force: {force: false, count: 0}},
         order: {
             gain: 1, force: {force: false, count: 0}
         },
     }) {
         logger.notice('Buy process has been started.');
-        const market_orders = await this.gateService.getAllMarketOrders(opts.market_orders.offset, opts.market_orders.force).then(result => result, error => {
+        const market_orders = await this.gateService.getAllMarketOrders(opts.market_orders.depth, opts.market_orders.force).then(result => result, error => {
             return false;
         });
 
@@ -56,8 +56,8 @@ class GateWorker {
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
         let sell_orders = this.gateService.getMarketSellOrders(market_orders);
 
-        let min_price_in_range = parseFloat(buy_orders[opts.market_orders.depth][0]).toFixed(14);
-        let max_price_in_range = parseFloat(sell_orders[opts.market_orders.depth][0]).toFixed(14);
+        let min_price_in_range = parseFloat(buy_orders[opts.market_orders.bids.offset][0]).toFixed(14);
+        let max_price_in_range = parseFloat(sell_orders[opts.market_orders.asks.offset][0]).toFixed(14);
         let price_range = (max_price_in_range - min_price_in_range).toFixed(14);
 
         let buy_price = parseFloat(+min_price_in_range + +(price_range * opts.order.gain)).toFixed(14); // @todo Temporary math please be careful.
