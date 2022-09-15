@@ -56,6 +56,10 @@ class GateWorker {
         let buy_orders = this.gateService.getMarketBuyOrders(market_orders); // @todo Temporary math please be careful.
         let sell_orders = this.gateService.getMarketSellOrders(market_orders);
 
+        if (buy_orders[opts.market_orders.bids.offset] === undefined || buy_orders[opts.market_orders.bids.offset][0] === undefined) {
+            return this.deployBuyOrder(balance, opts);
+        }
+
         let min_price_in_range = parseFloat(buy_orders[opts.market_orders.bids.offset][0]).toFixed(14);
         let max_price_in_range = parseFloat(sell_orders[opts.market_orders.asks.offset][0]).toFixed(14);
         let price_range = (max_price_in_range - min_price_in_range).toFixed(14);
