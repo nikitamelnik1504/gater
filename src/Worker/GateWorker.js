@@ -16,18 +16,13 @@ class GateWorker {
             return false;
         });
 
-        if (start_market_orders === false) {
-            return this.getSaleStart(timeout);
-        }
-
-        if (start_market_orders === undefined || start_market_orders.bids === undefined || start_market_orders.asks === undefined) {
+        if (start_market_orders === undefined || start_market_orders === false || start_market_orders.bids === undefined || start_market_orders.asks === undefined) {
             return this.getSaleStart(timeout);
         }
 
         const start_market_buy_orders = this.gateService.getMarketBuyOrders(start_market_orders);
 
         if (start_market_buy_orders.length === 0) {
-            logger.notice(`Startup project didn't start yet!`);
             return this.getSaleStart(timeout);
         }
 

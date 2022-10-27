@@ -30,6 +30,7 @@ class GateJob {
     }
 
     async waitForSaleStart(timeout) {
+        logger.notice(`Waiting for project start...`);
         return this.worker.getSaleStart(timeout);
     }
 
