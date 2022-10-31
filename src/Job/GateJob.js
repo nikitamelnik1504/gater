@@ -44,7 +44,7 @@ class GateJob {
         if (active_balance < target_balance) {
             throw new Error('Your account balance is less than target.');
         }
-        if ((target_balance * 2) - (target_balance * 0.1) <= active_balance) {
+        if ((target_balance * 2) - (target_balance * 0.01) <= active_balance) {
             throw new Error('Your account balance is much more than target.');
         }
         if ((active_balance - target_balance) <= target_balance * 0.005) {
