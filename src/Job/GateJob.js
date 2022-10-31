@@ -21,7 +21,11 @@ class GateJob {
             return logger.error(error.message);
         }
 
-        await this.waitForSaleStart(this.config.timeout_after_first_buy);
+        try {
+            await this.waitForSaleStart(this.config.timeout_after_first_buy);
+        } catch (error) {
+            return logger.error(error.message);
+        }
 
         const completed_buy_order = await this.startBuy(balance, this.config.buy);
         if (completed_buy_order === false) {

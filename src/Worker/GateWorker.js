@@ -10,7 +10,7 @@ class GateWorker {
         this.gateService = new GateService(new_currency, base_currency);
     }
 
-    async getSaleStart(timeout) {
+    async getSaleStart(timeout, mounted = false) {
         const start_market_orders = await this.gateService.getAllMarketOrders(1).then(result => result, error => {
             logger.warning("Orders weren't loaded. Restarting...");
             return false;
@@ -23,7 +23,11 @@ class GateWorker {
         const start_market_buy_orders = this.gateService.getMarketBuyOrders(start_market_orders);
 
         if (start_market_buy_orders.length === 0) {
-            return this.getSaleStart(timeout);
+            return this.getSaleStart(timeout, true);
+        }
+
+        if (mounted === false) {
+            throw new Error('Startup already running!');
         }
 
         logger.info('Startup project has been started!');
