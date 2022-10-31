@@ -14,6 +14,13 @@ class GateJob {
 
     async run(balance) { // @todo Implement opts for buy and sell process.
         let start_balance = await this.worker.getOriginalBalance();
+
+        try {
+            this.validateBalance(start_balance, balance);
+        } catch (error) {
+            return logger.error(error.message);
+        }
+
         await this.waitForSaleStart(this.config.timeout_after_first_buy);
 
         const completed_buy_order = await this.startBuy(balance, this.config.buy);
@@ -27,6 +34,18 @@ class GateJob {
         let new_balance = await this.worker.getOriginalBalance();
         let profit = new_balance - start_balance;
         logger.info(`Your profit is ${profit.toFixed(4)} ${this.worker.gateService.baseCurrency} (${(this.worker.calculatePercentOf(new_balance, start_balance) - 100).toFixed(3)}%).`);
+    }
+
+    validateBalance(active_balance, target_balance) {
+        if (active_balance < target_balance) {
+            throw new Error('Your account balance is less than target.');
+        }
+        if ((target_balance * 2) - (target_balance * 0.1) <= active_balance) {
+            throw new Error('Your account balance is much more than target.');
+        }
+        if ((active_balance - target_balance) <= target_balance * 0.005) {
+            throw new Error('Your target should include fee rate.(0.005%)');
+        }
     }
 
     async waitForSaleStart(timeout) {
