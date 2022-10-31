@@ -16,7 +16,7 @@ app.listen(port, function () {
 
     exchange.start(startup_config.exchange, startup_config.new_currency, startup_config.base_currency, startup_config.balance).then(() => {
         setTimeout(() => {
-            process.exit(1);
+            process.exit(0);
         }, 5000);
     });
 })
