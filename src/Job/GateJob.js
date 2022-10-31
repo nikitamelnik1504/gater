@@ -35,31 +35,30 @@ class GateJob {
     }
 
     async startBuy(balance, buy_config, canceled = false) {
+        let result;
+
         const deployed_buy_order = await this.worker.deployBuyOrder(balance, buy_config);
+        result = {order: deployed_buy_order.order, price: deployed_buy_order.price};
 
-        if (deployed_buy_order.order.status === 'closed') {
-            logger.info('Congrats! Buy order completed.');
-            return {order: deployed_buy_order.order, price: deployed_buy_order.price};
-        }
+        if (result.order.status !== 'closed') {
+            const completed_buy_order = await this.worker.completeBuyOrder(result.order, buy_config);
+            result = {order: completed_buy_order.order, price: deployed_buy_order.price};
 
-        const completed_buy_order = await this.worker.completeBuyOrder(deployed_buy_order.order, buy_config);
-
-        if (completed_buy_order.order.status === 'cancelled') {
-            // Stop trying after second try, cause time.
-            if (canceled === true) {
-                return false;
+            if (result.order.status === 'cancelled') {
+                // Stop trying after second try, cause time.
+                if (canceled === true) {
+                    return false;
+                }
+                return this.startBuy(balance, buy_config, true);
             }
-            return this.startBuy(balance, buy_config, true);
-        }
 
-        if (completed_buy_order.order.status === 'modified') {
-            // @todo Might be multi-async closure call.
-            logger.info('Congrats! Buy order completed.');
-            return {order: completed_buy_order.order, price: deployed_buy_order.price};
+            if (result.order.status === 'modified') {
+                // @todo Might be multi-async closure call.
+            }
         }
 
         logger.info('Congrats! Buy order completed.');
-        return {order: completed_buy_order.order, price: deployed_buy_order.price};
+        return result;
     }
 
     async startSell(order, price, sell_config, canceled = false) {
